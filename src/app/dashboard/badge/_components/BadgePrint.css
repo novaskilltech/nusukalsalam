@@ -1,0 +1,36 @@
+@media print {
+  /* Hide standard web app UI elements */
+  nav, 
+  header, 
+  footer, 
+  button, 
+  .no-print {
+    display: none !important;
+  }
+
+  /* Reset body styles for print page */
+  body {
+    background: white !important;
+    color: black !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Badge container settings */
+  .badge-print-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) !important;
+    width: 85mm !important;
+    height: 120mm !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Force print background colors and shadows */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

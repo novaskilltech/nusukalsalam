@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" fill="none">
+  <defs>
+    <linearGradient id="nusukGold" x1="15" y1="10" x2="105" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1DCA4" />
+      <stop offset="50%" stop-color="#D7B56D" />
+      <stop offset="100%" stop-color="#A8843A" />
+    </linearGradient>
+  </defs>
+  <!-- Dove of peace soaring above monogram -->
+  <path d="M60 12C65 18 76 19 88 15C79 25 69 29 61 30C66 36 74 42 82 44C69 45 59 40 53 34C47 38 39 40 31 38C40 34 47 28 50 22C42 20 36 16 33 11C43 15 53 16 60 12Z" fill="url(#nusukGold)" />
+  <!-- Outer crest ring -->
+  <circle cx="60" cy="82" r="46" stroke="url(#nusukGold)" stroke-width="2.2" opacity="0.85" />
+  <circle cx="60" cy="82" r="40" stroke="url(#nusukGold)" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.5" />
+  <!-- Monogram N S -->
+  <path d="M36 100V64L57 96V64" stroke="url(#nusukGold)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M84 70C84 65 78 63 72 64C66 65 63 69 64 74C65 79 73 80 78 82C83 84 86 88 85 93C84 98 78 101 71 100C65 99 62 96 61 93" stroke="url(#nusukGold)" stroke-width="4.2" stroke-linecap="round" />
+</svg>
