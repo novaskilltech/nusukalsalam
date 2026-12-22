@@ -361,21 +361,31 @@ describe('exportAllPilgrimsDataAction', () => {
         const mockFlights = [
             {
                 id: 'fl-dep-1',
-                departure_airport: 'CDG',
-                arrival_airport: 'JED',
-                departure_time: '2026-10-24T12:00:00Z',
-                arrival_time: '2026-10-24T18:00:00Z',
-                flight_number: 'SV142',
-                airline: 'Saudia'
+                flight_segments: [
+                    {
+                        departure_airport: 'CDG',
+                        arrival_airport: 'JED',
+                        departure_time: '2026-10-24T12:00:00Z',
+                        arrival_time: '2026-10-24T18:00:00Z',
+                        flight_number: 'SV142',
+                        airline: 'Saudia',
+                        sequence_order: 0
+                    }
+                ]
             },
             {
                 id: 'fl-ret-1',
-                departure_airport: 'MED',
-                arrival_airport: 'CDG',
-                departure_time: '2026-11-04T14:00:00Z',
-                arrival_time: '2026-11-04T19:00:00Z',
-                flight_number: 'SV143',
-                airline: 'Saudia'
+                flight_segments: [
+                    {
+                        departure_airport: 'MED',
+                        arrival_airport: 'CDG',
+                        departure_time: '2026-11-04T14:00:00Z',
+                        arrival_time: '2026-11-04T19:00:00Z',
+                        flight_number: 'SV143',
+                        airline: 'Saudia',
+                        sequence_order: 0
+                    }
+                ]
             }
         ];
 

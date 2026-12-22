@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { getAgencySettings } from '@/lib/actions/agency';
 import AgencySettingsContent from './_components/AgencySettingsContent';
 
+export const dynamic = 'force-dynamic';
+
 export default async function AgencySettingsPage() {
     const settings = await getAgencySettings();
 

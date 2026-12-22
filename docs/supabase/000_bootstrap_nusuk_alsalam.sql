@@ -131,6 +131,8 @@ CREATE TABLE IF NOT EXISTS public.group_logistics (
     group_id UUID PRIMARY KEY REFERENCES public.groups(id) ON DELETE CASCADE,
     flight_departure_id UUID REFERENCES public.flights(id) ON DELETE SET NULL,
     flight_return_id UUID REFERENCES public.flights(id) ON DELETE SET NULL,
+    custom_planning JSONB DEFAULT '{}'::jsonb,
+    meeting_point TEXT,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
@@ -204,7 +206,7 @@ CREATE TABLE IF NOT EXISTS public.assistance_requests (
     category VARCHAR(50) CHECK (category IN ('SANTE', 'BAGAGES', 'GROUPE_PERDU', 'LOGEMENT', 'AUTRE')),
     priority VARCHAR(10) DEFAULT 'NORMAL' CHECK (priority IN ('NORMAL', 'URGENT', 'CRITIQUE')),
     message TEXT NOT NULL,
-    status VARCHAR(20) DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'IN_PROGRESS', 'RESOLVED')),
+    status VARCHAR(20) DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED')),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
 
@@ -231,10 +233,15 @@ CREATE TRIGGER handle_user_documents_updated_at
 CREATE TABLE IF NOT EXISTS public.ritual_progress (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL,
-    ritual_id VARCHAR(50) NOT NULL,
+    ritual_id VARCHAR(50),
+    ritual_step VARCHAR(50),
     completed_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
     UNIQUE(user_id, ritual_id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ritual_progress_user_step
+    ON public.ritual_progress(user_id, ritual_step)
+    WHERE ritual_step IS NOT NULL;
 
 -- 15. DEPARTURE_REQUESTS
 CREATE TABLE IF NOT EXISTS public.departure_requests (

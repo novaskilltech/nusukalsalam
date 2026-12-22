@@ -3,6 +3,8 @@ import HotelCard from './_components/HotelCard';
 import { getAgencyHotels } from '@/lib/actions/logistics';
 import { Building2 } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 export default async function HotelsPage() {
     const hotels = await getAgencyHotels();
 

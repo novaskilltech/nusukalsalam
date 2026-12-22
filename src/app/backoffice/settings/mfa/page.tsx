@@ -75,7 +75,7 @@ export default function MFASetupPage() {
                                 <div className="absolute inset-0 bg-emerald-500/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-[3rem] pointer-events-none" />
                             </div>
                             <div className="bg-emerald-500/5 border border-emerald-500/10 dark:border-white/10 rounded-2xl py-3 px-6 inline-flex items-center gap-3 mb-10 overflow-hidden max-w-full">
-                                <span className="text-[10px] font-black tracking-[0.2em] text-dim uppercase truncate opacity-40">Secret : OMRA-392D-AGENCY-JET</span>
+                                <span className="text-[10px] font-black tracking-[0.2em] text-dim uppercase truncate opacity-40">Secret : NUSUK-ALSALAM-TOTP-DEMO</span>
                                 <button className="text-emerald-600 dark:text-emerald-400 p-1 hover:scale-125 transition-transform"><Copy className="w-4 h-4" /></button>
                             </div>
                             <button

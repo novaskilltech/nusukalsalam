@@ -17,7 +17,7 @@ async function getAuthUserId(supabase: any): Promise<string> {
                 .select('id')
                 .eq('role', 'SUPER_ADMIN')
                 .limit(1)
-                .single();
+                .maybeSingle();
             if (adminProfile) return adminProfile.id;
         } catch (e) {
             console.error("Error fetching admin profile:", e);
@@ -34,7 +34,8 @@ async function getAuthUserId(supabase: any): Promise<string> {
  */
 
 export async function createFlight(data: Flight) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
 
     // 1. Get authenticated user
     const userId = await getAuthUserId(supabase);
@@ -78,7 +79,8 @@ export async function createFlight(data: Flight) {
 }
 
 export async function getAgencyFlights() {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
     if (!userId) throw new Error("Non autorisé");
 
@@ -96,7 +98,8 @@ export async function getAgencyFlights() {
 }
 
 export async function getAgencyHotels() {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
     if (!userId) throw new Error("Non autorisé");
 
@@ -113,7 +116,8 @@ export async function getAgencyHotels() {
 }
 
 export async function createHotel(formData: FormData) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
     if (!userId) throw new Error("Non autorisé");
 
@@ -178,7 +182,8 @@ export async function createHotel(formData: FormData) {
 }
 
 export async function deleteHotel(hotelId: string) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
     if (!userId) throw new Error("Non autorisé");
 
@@ -222,7 +227,8 @@ export async function deleteHotel(hotelId: string) {
 }
 
 export async function deleteFlight(flightId: string) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
     if (!userId) throw new Error("Non autorisé");
 
@@ -263,7 +269,8 @@ export async function deleteFlight(flightId: string) {
 }
 
 export async function assignPilgrimToRoom(pilgrimId: string, roomId: string, groupId: string) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
     if (!userId) throw new Error("Non autorisé");
 
@@ -320,7 +327,8 @@ export async function assignPilgrimToRoom(pilgrimId: string, roomId: string, gro
 }
 
 export async function unassignPilgrimFromRoom(pilgrimId: string, roomId: string, groupId: string) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
     if (!userId) return { error: "Non autorisé" };
 
@@ -837,7 +845,7 @@ export async function getRoomingState(groupId: string) {
     // 2. Get pilgrims of this group
     const { data: profiles } = await supabase
         .from('profiles')
-        .select('id, full_name, family_name, gender, pilgrims!inner(group_id, individual_hotel_info, package_price)')
+        .select('id, full_name, family_name, gender, pilgrims!pilgrims_id_fkey!inner(group_id, individual_hotel_info, package_price)')
         .eq('pilgrims.group_id', groupId);
 
     const pilgrimIds = (profiles || []).map((p: any) => p.id);
@@ -1004,7 +1012,7 @@ export async function getHotelRoomingState(hotelId: string) {
             full_name,
             family_name,
             gender,
-            pilgrims!inner(
+            pilgrims!pilgrims_id_fkey!inner(
                 id,
                 group_id,
                 groups(name)
@@ -1179,7 +1187,8 @@ export async function deleteRoomAction(roomId: string) {
 }
 
 export async function assignPilgrimToRoomFromHotel(pilgrimId: string, roomId: string) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
     if (!userId) throw new Error("Non autorisé");
 
@@ -1916,7 +1925,8 @@ export async function toggleRoomBreakfastAction(roomId: string, hasBreakfast: bo
 }
 
 export async function getGroup(groupId: string) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     try {
         const { data, error } = await supabase
             .from('groups')
@@ -2113,7 +2123,8 @@ Donne uniquement le tableau JSON d'objets brut (sans bloc de code markdown, pas 
 }
 
 export async function getGroupPlanningAction(groupId: string) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     try {
         const { data: logisticsList } = await supabase
             .from('group_logistics')
@@ -2130,7 +2141,9 @@ export async function getGroupPlanningAction(groupId: string) {
 }
 
 export async function saveGroupPlanningAction(groupId: string, dayNumber: number, activities: any[]) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    if (!isAdmin) return { error: "Non autorisé" };
+    const supabase = createAdminClient();
     try {
         const { data: logisticsList, error: fetchErr } = await supabase
             .from('group_logistics')
@@ -2182,7 +2195,9 @@ export async function saveGroupPlanningAction(groupId: string, dayNumber: number
 }
 
 export async function getAssistanceRequestsAction() {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    if (!isAdmin) return { error: "Non autorisé" };
+    const supabase = createAdminClient();
     try {
         const { data, error } = await supabase
             .from('assistance_requests')
@@ -2235,7 +2250,9 @@ export async function getAssistanceRequestsAction() {
 }
 
 export async function resolveAssistanceRequestAction(id: string) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    if (!isAdmin) return { error: "Non autorisé" };
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('assistance_requests')
@@ -2251,14 +2268,18 @@ export async function resolveAssistanceRequestAction(id: string) {
 }
 
 export async function updatePilgrimCheckinStatusAction(pilgrimId: string, checkinDone: boolean) {
-    const supabase = createClient();
     try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error("Non authentifié");
-
         const isAdmin = await isAdminAuthenticated();
-        if (user.id !== pilgrimId && !isAdmin) {
-            throw new Error("Non autorisé à modifier ce dossier");
+        let supabase: any;
+        if (isAdmin) {
+            supabase = createAdminClient();
+        } else {
+            supabase = createClient();
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) throw new Error("Non authentifié");
+            if (user.id !== pilgrimId) {
+                throw new Error("Non autorisé à modifier ce dossier");
+            }
         }
 
         const { error } = await supabase

@@ -153,7 +153,7 @@ export async function checkOnboardingUnlockedAction(): Promise<boolean> {
     return val === 'true';
 }
 
-export const DEFAULT_INTERNATIONAL_AIRPORTS = [
+const DEFAULT_INTERNATIONAL_AIRPORTS = [
     // France
     'PARIS', 'LYON', 'MARSEILLE', 'MULHOUSE', 'NICE', 'TOULOUSE', 'NANTES', 'BORDEAUX', 'LILLE', 'STRASBOURG', 'MONTPELLIER',
     // Belgique

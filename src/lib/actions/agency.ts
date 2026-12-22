@@ -5,16 +5,17 @@ import { revalidatePath } from 'next/cache';
 import { AgencySettingsSchema, PricingMode } from '@/types/agency';
 import { isAdminAuthenticated } from './auth';
 
-async function getAuthUserId(supabase: any): Promise<string> {
-    const isAdmin = await isAdminAuthenticated();
+const DEFAULT_AGENCY_ID = '00000000-0000-0000-0000-000000000000';
+
+async function getAuthUserId(supabase: any, isAdmin: boolean): Promise<string> {
     if (isAdmin) {
         const { data: adminProfile } = await supabase
             .from('profiles')
             .select('id')
             .eq('role', 'SUPER_ADMIN')
             .limit(1)
-            .single();
-        if (adminProfile) return adminProfile.id;
+            .maybeSingle();
+        return adminProfile?.id || DEFAULT_AGENCY_ID;
     }
     const { data: { user } } = await supabase.auth.getUser();
     return user?.id || '';
@@ -23,7 +24,7 @@ async function getAuthUserId(supabase: any): Promise<string> {
 export async function getAgencySettings() {
     const isAdmin = await isAdminAuthenticated();
     const supabase = isAdmin ? createAdminClient() : createClient();
-    const userId = await getAuthUserId(supabase);
+    const userId = await getAuthUserId(supabase, isAdmin);
 
     if (!userId) return null;
 
@@ -31,7 +32,7 @@ export async function getAgencySettings() {
         .from('agency_settings')
         .select('*')
         .eq('agency_id', userId)
-        .single();
+        .maybeSingle();
 
     if (error && error.code !== 'PGRST116') { // PGRST116 is "no rows returned"
         console.error('Error fetching settings:', error);
@@ -44,7 +45,7 @@ export async function getAgencySettings() {
 export async function updateAgencySettings(pricingMode: PricingMode) {
     const isAdmin = await isAdminAuthenticated();
     const supabase = isAdmin ? createAdminClient() : createClient();
-    const userId = await getAuthUserId(supabase);
+    const userId = await getAuthUserId(supabase, isAdmin);
 
     if (!userId) throw new Error('Non autorisé');
 
@@ -75,7 +76,7 @@ export async function updateAgencyOnboardingPasscode(newPasscode: string) {
     }
 
     const supabase = createAdminClient();
-    const userId = await getAuthUserId(supabase);
+    const userId = await getAuthUserId(supabase, true);
     if (!userId) return { error: "Utilisateur introuvable" };
 
     const { error } = await supabase

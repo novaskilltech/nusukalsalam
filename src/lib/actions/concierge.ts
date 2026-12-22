@@ -27,7 +27,7 @@ export async function getPilgrimsList(filters?: { groupId?: string; visaStatus?:
         .from('profiles')
         .select(`
             *,
-            pilgrims!inner(
+            pilgrims!pilgrims_id_fkey!inner(
                 id,
                 group_id,
                 individual_flight_info,
@@ -920,7 +920,8 @@ export async function getPilgrimPaymentSummary(pilgrimId: string) {
 }
 
 export async function getGroups() {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const { data, error } = await supabase
         .from('groups')
         .select('id, name, departure_date, status')
@@ -1467,7 +1468,9 @@ export async function rejectRegistrationRequest(requestId: string) {
 }
 
 export async function getGroupsDetailed() {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    if (!isAdmin) return [];
+    const supabase = createAdminClient();
     
     // 1. Fetch groups with pilgrims count
     const { data: groups, error: groupsError } = await supabase
@@ -1568,7 +1571,9 @@ export async function getGroupsDetailed() {
 }
 
 export async function getAvailableFlightsAndHotels() {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    if (!isAdmin) return { flights: [], hotels: [] };
+    const supabase = createAdminClient();
     try {
         const { data: flights } = await supabase
             .from('flights')
@@ -3079,7 +3084,7 @@ export async function getDriverDashboardData(token: string, enteredPasscode?: st
         return { error: "INVALID_PIN" };
     }
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { data: group, error: groupError } = await supabase
             .from('groups')
@@ -3136,7 +3141,7 @@ export async function getDriverDashboardData(token: string, enteredPasscode?: st
                 gender,
                 visa_status,
                 visa_url,
-                pilgrims!inner(
+                pilgrims!pilgrims_id_fkey!inner(
                     id,
                     group_id,
                     individual_flight_info,
@@ -3674,7 +3679,7 @@ export async function exportAllPilgrimsDataAction(): Promise<{
             .from('profiles')
             .select(`
                 *,
-                pilgrims(
+                pilgrims!pilgrims_id_fkey(
                     id,
                     group_id,
                     individual_flight_info,
@@ -3725,12 +3730,25 @@ export async function exportAllPilgrimsDataAction(): Promise<{
         if (flightIdsToFetch.size > 0) {
             const { data: flightsData } = await supabase
                 .from('flights')
-                .select('id, departure_airport, arrival_airport, departure_time, arrival_time, flight_number, airline')
+                .select('id, flight_segments(departure_airport, arrival_airport, departure_time, arrival_time, flight_number, airline, sequence_order)')
                 .in('id', Array.from(flightIdsToFetch));
 
             if (flightsData) {
-                for (const fl of flightsData) {
-                    flightsMap.set(fl.id, fl);
+                for (const fl of flightsData as any[]) {
+                    const segs = Array.isArray(fl.flight_segments)
+                        ? [...fl.flight_segments].sort((a: any, b: any) => (a.sequence_order ?? 0) - (b.sequence_order ?? 0))
+                        : [];
+                    const firstSeg = segs[0] || {};
+                    flightsMap.set(fl.id, {
+                        id: fl.id,
+                        departure_airport: firstSeg.departure_airport || '',
+                        arrival_airport: firstSeg.arrival_airport || '',
+                        departure_time: firstSeg.departure_time || '',
+                        arrival_time: firstSeg.arrival_time || '',
+                        flight_number: firstSeg.flight_number || '',
+                        airline: firstSeg.airline || '',
+                        flight_segments: segs
+                    });
                 }
             }
         }

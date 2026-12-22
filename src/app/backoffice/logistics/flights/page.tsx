@@ -3,6 +3,8 @@ import FlightCard from './_components/FlightCard';
 import { getAgencyFlights } from '@/lib/actions/logistics';
 import { Plane } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 export default async function FlightsPage() {
     const flights = await getAgencyFlights();
 
