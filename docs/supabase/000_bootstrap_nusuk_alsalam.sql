@@ -484,3 +484,26 @@ DROP POLICY IF EXISTS "Authenticated delete flyer buckets" ON storage.objects;
 CREATE POLICY "Authenticated delete flyer buckets" ON storage.objects
     FOR DELETE TO authenticated
     USING (bucket_id IN ('group-flyers', 'public-flyers'));
+
+-- ==============================================================================
+-- DATA API GRANTS (Moindre privilège — requis sur nouveaux projets Supabase)
+-- ==============================================================================
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
+GRANT SELECT ON public.groups, public.group_hotel_stays, public.hotels TO anon, authenticated;
+GRANT INSERT ON public.registration_requests, public.hajj_requests TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.site_visits TO anon, authenticated;
+
+GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+GRANT SELECT ON public.pilgrims, public.notifications, public.payments TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    public.user_documents,
+    public.ritual_progress,
+    public.departure_requests,
+    public.assistance_requests,
+    public.pilgrim_feedbacks
+TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
