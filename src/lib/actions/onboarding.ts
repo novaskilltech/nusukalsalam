@@ -100,7 +100,7 @@ export async function getExpectedOnboardingPasscode(): Promise<string> {
     } catch (e) {
         console.error("Erreur lors de la lecture du code d'enrôlement :", e);
     }
-    return process.env.ONBOARDING_PASSCODE || 'OMRA2026';
+    return process.env.ONBOARDING_PASSCODE || 'NUSUK2026';
 }
 
 // ---------------------------------------------------------------------------

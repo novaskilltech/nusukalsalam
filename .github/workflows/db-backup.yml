@@ -1,10 +1,10 @@
 name: Database Backup
 
 on:
-  schedule:
-    # Runs at 03:00 UTC every day
-    - cron: '0 3 * * *'
-  workflow_dispatch: # Allows manual trigger from GitHub Actions tab
+  workflow_dispatch: # Déclenchement manuel uniquement tant que DATABASE_URL / GDRIVE_* ne sont pas configurés
+  # Décommenter après ajout des secrets GitHub Actions :
+  # schedule:
+  #   - cron: '0 3 * * *'
 
 jobs:
   backup:

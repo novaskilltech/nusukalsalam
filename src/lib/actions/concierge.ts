@@ -22,7 +22,7 @@ export async function getPilgrimsList(filters?: { groupId?: string; visaStatus?:
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) throw new Error("Non autorisé");
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     let query = supabase
         .from('profiles')
         .select(`
@@ -119,7 +119,7 @@ export async function createPilgrim(data: {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     const supabaseAdmin = createAdminClient();
     try {
         let realUserId: string = crypto.randomUUID();
@@ -234,7 +234,7 @@ export async function updatePilgrimAction(id: string, data: {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const normalizedEmail = data.email ? data.email.trim().toLowerCase() : null;
 
@@ -323,7 +323,7 @@ export async function updateVisaStatus(
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('profiles')
@@ -353,7 +353,7 @@ export async function addPayment(
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         // Résolution de l'ID administrateur
         const { data: adminProfile } = await supabase
@@ -396,7 +396,7 @@ export async function updatePayment(
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('payments')
@@ -422,7 +422,7 @@ export async function deletePayment(paymentId: string) {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('payments')
@@ -569,7 +569,7 @@ export async function submitPilgrimPaymentProofAction(formData: FormData) {
             .limit(1)
             .maybeSingle();
 
-        const agencyId = adminProfile?.id || '3e319b07-d010-4478-8438-9cb3762efeb1';
+        const agencyId = adminProfile?.id || null;
 
         // Insertion du règlement en attente (PENDING)
         const { data: paymentRecord, error: insertError } = await supabase
@@ -1073,7 +1073,7 @@ export async function requestRegistration(data: {
                 console.error("Erreur lors de l'envoi de la notification par e-mail:", emailErr);
             }
         } else {
-            console.log(`[Notification Email Simulée] Nouvelle demande pour ${data.firstName} ${data.familyName} (${data.email}) - Voyage : ${groupName} -> ${BRAND_EMAIL}`);
+            console.log(`[Notification Email Simulée] Nouvelle demande enregistrée (voyage : ${groupName}).`);
         }
 
         return { success: true };
@@ -1314,7 +1314,7 @@ export async function getRegistrationRequests() {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) throw new Error("Non autorisé");
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     const { data, error } = await supabase
         .from('registration_requests')
         .select(`
@@ -1337,7 +1337,7 @@ export async function approveRegistrationRequest(requestId: string, groupId?: st
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         // 1. Get request details
         const { data: request, error: fetchError } = await supabase
@@ -1449,7 +1449,7 @@ export async function rejectRegistrationRequest(requestId: string) {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('registration_requests')
@@ -1617,7 +1617,7 @@ export async function createGroupAction(data: {
     if (!isAdmin) return { error: "Non autorisé" };
 
     const supabase = createAdminClient();
-    let agencyId = '3e319b07-d010-4478-8438-9cb3762efeb1';
+    let agencyId: string | null = null;
     const { data: adminProfile } = await supabase
         .from('profiles')
         .select('id')
@@ -2209,7 +2209,7 @@ export async function saveIndividualFlightInfo(pilgrimId: string, flightInfo: an
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('pilgrims')
@@ -2233,7 +2233,7 @@ export async function saveIndividualHotelInfo(pilgrimId: string, hotelInfo: any)
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('pilgrims')
@@ -2257,7 +2257,7 @@ export async function updatePilgrimPackagePrice(pilgrimId: string, price: number
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('pilgrims')
@@ -2281,7 +2281,7 @@ export async function linkFamilyMember(headId: string, memberId: string) {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         if (headId === memberId) {
             return { error: "Un pèlerin ne peut pas être son propre accompagnateur de famille." };
@@ -2307,7 +2307,7 @@ export async function unlinkFamilyMember(memberId: string) {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('pilgrims')
@@ -2330,7 +2330,7 @@ export async function getBackofficeDashboardStats() {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) throw new Error("Non autorisé");
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         // 1. Total pèlerins et statuts de visa
         const { data: pilgrimsProfiles } = await supabase
@@ -2578,7 +2578,7 @@ export async function getNotificationsList() {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) throw new Error("Non autorisé");
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { data, error } = await supabase
             .from('notifications')
@@ -2635,7 +2635,7 @@ export async function createNotificationAction(data: {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { data: adminProfile } = await supabase
             .from('profiles')
@@ -2673,7 +2673,7 @@ export async function savePilgrimTransfers(pilgrimId: string, transfersData: any
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('pilgrims')
@@ -2694,7 +2694,7 @@ export async function getLogisticsDefaultsForPilgrim(pilgrimId: string) {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         // 1. Get Pilgrim's group and flight info
         const { data: pilgrim, error: pilgrimError } = await supabase
@@ -3667,7 +3667,7 @@ export async function exportAllPilgrimsDataAction(): Promise<{
         return { success: false, error: "Non autorisé. Accès réservé aux administrateurs." };
     }
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         // 1. Récupération de tous les profils pèlerins avec détails
         const { data: rawProfiles, error: profilesError } = await supabase

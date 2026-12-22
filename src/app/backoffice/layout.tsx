@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Users, Plane, Hotel, LayoutDashboard, Settings, Bell, LogOut, Menu, X, Star, Route, Compass, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { logoutAdmin } from '@/lib/actions/auth';
 
 export default function BackofficeLayout({
@@ -11,6 +12,11 @@ export default function BackofficeLayout({
     children: React.ReactNode;
 }) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const pathname = usePathname();
+
+    if (pathname === '/backoffice/login') {
+        return <>{children}</>;
+    }
 
     return (
         <div className="flex min-h-screen bg-main transition-colors duration-300">

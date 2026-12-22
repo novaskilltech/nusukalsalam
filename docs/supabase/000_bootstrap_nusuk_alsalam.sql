@@ -326,7 +326,14 @@ CREATE INDEX IF NOT EXISTS idx_assistance_status ON public.assistance_requests(s
 CREATE INDEX IF NOT EXISTS idx_user_documents_user ON public.user_documents(user_id);
 CREATE INDEX IF NOT EXISTS idx_departure_requests_pilgrim ON public.departure_requests(pilgrim_id);
 CREATE INDEX IF NOT EXISTS idx_registration_requests_status ON public.registration_requests(status);
+CREATE INDEX IF NOT EXISTS idx_registration_requests_group_id ON public.registration_requests(group_id);
 CREATE INDEX IF NOT EXISTS idx_hajj_requests_status ON public.hajj_requests(status);
+CREATE INDEX IF NOT EXISTS idx_departure_requests_requested_group_id ON public.departure_requests(requested_group_id);
+CREATE INDEX IF NOT EXISTS idx_group_logistics_flight_departure_id ON public.group_logistics(flight_departure_id);
+CREATE INDEX IF NOT EXISTS idx_group_logistics_flight_return_id ON public.group_logistics(flight_return_id);
+CREATE INDEX IF NOT EXISTS idx_pilgrim_feedbacks_group_id ON public.pilgrim_feedbacks(group_id);
+CREATE INDEX IF NOT EXISTS idx_room_assignments_hotel_stay_id ON public.room_assignments(hotel_stay_id);
+CREATE INDEX IF NOT EXISTS idx_room_assignments_room_id ON public.room_assignments(room_id);
 
 -- RLS SUR LES 22 TABLES
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;

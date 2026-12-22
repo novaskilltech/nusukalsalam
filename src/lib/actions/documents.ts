@@ -159,7 +159,7 @@ export async function uploadDocument(formData: FormData) {
                     .in('role', ['SUPER_ADMIN', 'ADMIN', 'AGENCY'])
                     .limit(1)
                     .maybeSingle();
-                const agencyId = adminProfile?.id || '3e319b07-d010-4478-8438-9cb3762efeb1';
+                const agencyId = adminProfile?.id || null;
 
                 await adminClient
                     .from('notifications')

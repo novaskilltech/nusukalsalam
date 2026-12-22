@@ -27,16 +27,16 @@ const nextConfig = {
     ];
   },
   async headers() {
-    return [
+    const noStoreHeader = [
       {
-        source: '/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
-          },
-        ],
+        key: 'Cache-Control',
+        value: 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
       },
+    ];
+    return [
+      { source: '/backoffice/:path*', headers: noStoreHeader },
+      { source: '/dashboard/:path*', headers: noStoreHeader },
+      { source: '/api/:path*', headers: noStoreHeader },
     ];
   },
 };

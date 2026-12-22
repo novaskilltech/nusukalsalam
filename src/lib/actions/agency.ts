@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from '@/utils/supabase/server';
+import { createClient, createAdminClient } from '@/utils/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { AgencySettingsSchema, PricingMode } from '@/types/agency';
 import { isAdminAuthenticated } from './auth';
@@ -21,7 +21,8 @@ async function getAuthUserId(supabase: any): Promise<string> {
 }
 
 export async function getAgencySettings() {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
 
     if (!userId) return null;
@@ -41,7 +42,8 @@ export async function getAgencySettings() {
 }
 
 export async function updateAgencySettings(pricingMode: PricingMode) {
-    const supabase = createClient();
+    const isAdmin = await isAdminAuthenticated();
+    const supabase = isAdmin ? createAdminClient() : createClient();
     const userId = await getAuthUserId(supabase);
 
     if (!userId) throw new Error('Non autorisé');
@@ -72,7 +74,7 @@ export async function updateAgencyOnboardingPasscode(newPasscode: string) {
         return { error: "Le mot de passe doit comporter au moins 3 caractères." };
     }
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     const userId = await getAuthUserId(supabase);
     if (!userId) return { error: "Utilisateur introuvable" };
 

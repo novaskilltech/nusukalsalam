@@ -69,7 +69,7 @@ export async function getHajjRequestsAction() {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { data, error } = await supabase
             .from('hajj_requests')
@@ -89,7 +89,7 @@ export async function updateHajjRequestStatusAction(id: string, status: string) 
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('hajj_requests')
@@ -116,7 +116,7 @@ export async function updateHajjAuditAction(id: string, data: {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const payload: any = {};
         if (data.status !== undefined) payload.status = data.status;

@@ -825,7 +825,7 @@ export async function getRoomingState(groupId: string) {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) throw new Error("Non autorisé");
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
 
     // 1. Get Group Details
     const { data: group } = await supabase
@@ -966,7 +966,7 @@ export async function getHotelRoomingState(hotelId: string) {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) throw new Error("Non autorisé");
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
 
     // 1. Get Hotel details
     const { data: hotel } = await supabase
@@ -1055,7 +1055,7 @@ export async function createRoomAction(
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
 
     let type: 'DOUBLE' | 'TRIPLE' | 'QUADRUPLE' | 'SUITE' = 'DOUBLE';
     let roomNumber = '';
@@ -1117,7 +1117,7 @@ export async function updateRoomAction(
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         // Enforce that new capacity is not less than current occupants count
         const { data: assignments } = await supabase
@@ -1154,7 +1154,7 @@ export async function deleteRoomAction(roomId: string) {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         // 1. Delete associated assignments first
         await supabase
@@ -1206,7 +1206,7 @@ export async function unassignPilgrimFromRoomFromHotel(pilgrimId: string, roomId
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) throw new Error("Non autorisé");
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
 
     const { error } = await supabase
         .from('room_assignments')
@@ -1900,7 +1900,7 @@ export async function toggleRoomBreakfastAction(roomId: string, hasBreakfast: bo
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) return { error: "Non autorisé" };
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     try {
         const { error } = await supabase
             .from('rooms')
@@ -1935,7 +1935,7 @@ export async function getRoomingAssignmentsForTransfers() {
     const isAdmin = await isAdminAuthenticated();
     if (!isAdmin) throw new Error("Non autorisé");
 
-    const supabase = createClient();
+    const supabase = createAdminClient();
     
     // 1. Get all room assignments with rooms and hotels details
     const { data: assignments, error } = await supabase

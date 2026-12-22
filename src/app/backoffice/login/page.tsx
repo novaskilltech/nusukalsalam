@@ -4,12 +4,10 @@ import { useState } from 'react';
 import { Lock, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { loginAdmin } from '@/lib/actions/auth';
-import { useRouter } from 'next/navigation';
 
 export default function AdminLoginPage() {
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
-    const router = useRouter();
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -23,8 +21,7 @@ export default function AdminLoginPage() {
                 setError(result.error);
                 setLoading(false);
             } else {
-                router.refresh();
-                router.push('/backoffice');
+                window.location.assign('/backoffice');
             }
         } catch (err) {
             setError("Erreur d'authentification");
