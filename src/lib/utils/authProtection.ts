@@ -198,3 +198,50 @@ export function isValidSessionSecret(sessionVal: string | null | undefined): boo
 
     return verifyPasswordTimingSafe(sessionVal, currentSecret);
 }
+
+/**
+ * Signe un identifiant pèlerin pour le cookie HttpOnly `pilgrim_id` (anti-IDOR)
+ */
+export function signPilgrimCookie(pilgrimId: string): string {
+    if (!pilgrimId || typeof pilgrimId !== 'string') {
+        return '';
+    }
+    const secret = getAdminAuthSecret();
+    if (!secret) {
+        return '';
+    }
+    const sig = crypto
+        .createHmac('sha256', secret)
+        .update(`pilgrim_cookie_v1:${pilgrimId}`)
+        .digest('hex')
+        .slice(0, 32);
+    return `${pilgrimId}.${sig}`;
+}
+
+/**
+ * Vérifie et extrait l'identifiant pèlerin depuis un cookie signé `pilgrim_id`
+ */
+export function verifyPilgrimCookie(cookieVal: string | null | undefined): string | null {
+    if (!cookieVal || typeof cookieVal !== 'string') {
+        return null;
+    }
+    const dotIdx = cookieVal.lastIndexOf('.');
+    if (dotIdx <= 0) {
+        return null;
+    }
+    const pilgrimId = cookieVal.slice(0, dotIdx);
+    const providedSig = cookieVal.slice(dotIdx + 1);
+    if (!pilgrimId || providedSig.length !== 32) {
+        return null;
+    }
+    const secret = getAdminAuthSecret();
+    if (!secret) {
+        return null;
+    }
+    const expectedSig = crypto
+        .createHmac('sha256', secret)
+        .update(`pilgrim_cookie_v1:${pilgrimId}`)
+        .digest('hex')
+        .slice(0, 32);
+    return verifyPasswordTimingSafe(providedSig, expectedSig) ? pilgrimId : null;
+}

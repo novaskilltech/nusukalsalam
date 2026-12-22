@@ -6,6 +6,7 @@ import { cookies } from 'next/headers';
 import { UserDocumentSchema, DocumentType, validateUploadedFile } from '@/types/documents';
 import { resolvePilgrimIdByEmail } from './logistics';
 import { isAdminAuthenticated } from './auth';
+import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
 
 /**
  * Uploads a pilgrim document to Supabase Storage and records it in the database.
@@ -16,7 +17,7 @@ export async function uploadDocument(formData: FormData) {
         const isAdmin = await isAdminAuthenticated();
         const authClient = createClient();
         const { data: { user } } = await authClient.auth.getUser();
-        const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+        const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
         const resolvedId = pilgrimCookieId || (user ? await resolvePilgrimIdByEmail(user.id, user.email || undefined) : null);
 
         if (!isAdmin && !resolvedId) {
@@ -247,7 +248,7 @@ export async function deleteDocumentAction(documentId: string) {
         const isAdmin = await isAdminAuthenticated();
         const authClient = createClient();
         const { data: { user } } = await authClient.auth.getUser();
-        const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+        const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
         const resolvedId = pilgrimCookieId || (user ? await resolvePilgrimIdByEmail(user.id, user.email || undefined) : null);
 
         if (!isAdmin && !resolvedId) {

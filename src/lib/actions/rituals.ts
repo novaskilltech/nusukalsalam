@@ -4,6 +4,7 @@ import { createClient } from '@/utils/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
+import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
 
 const RitualStepSchema = z.enum([
     'ihram_intention',
@@ -21,7 +22,7 @@ export type RitualStep = z.infer<typeof RitualStepSchema>;
 export async function getRitualProgress() {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+    const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
     const resolvedId = pilgrimCookieId || user?.id;
     
     if (!resolvedId) return [];
@@ -43,7 +44,7 @@ export async function getRitualProgress() {
 export async function markRitualStepComplete(step: string) {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+    const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
     const resolvedId = pilgrimCookieId || user?.id;
     
     if (!resolvedId) throw new Error("Non autorisé");
@@ -75,7 +76,7 @@ export async function markRitualStepComplete(step: string) {
 export async function unmarkRitualStep(step: string) {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+    const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
     const resolvedId = pilgrimCookieId || user?.id;
     
     if (!resolvedId) throw new Error("Non autorisé");

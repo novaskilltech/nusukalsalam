@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient, createAdminClient } from '@/utils/supabase/server';
 import { resolvePilgrimIdByEmail } from '@/lib/actions/logistics';
+import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
 import DocumentsClient from './_components/DocumentsClient';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export default async function DocumentsPage({ searchParams }: { searchParams: { pilgrimId?: string } }) {
     const authClient = createClient();
     const { data: { user } } = await authClient.auth.getUser();
-    const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+    const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
 
     const resolvedId = pilgrimCookieId || (user ? await resolvePilgrimIdByEmail(user.id, user.email || undefined) : undefined);
 

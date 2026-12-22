@@ -351,7 +351,7 @@ Lis attentivement le flyer fourni et extrait précisément les éléments suivan
   "description": "Courte description des prestations incluses (hôtels, vols, transferts)"
 }`;
 
-            const modelsToTry = ['google/gemini-3.8-flash', 'google/gemini-2.5-flash', 'openai/gpt-4o-mini'];
+            const modelsToTry = ['google/gemini-2.5-flash', 'openai/gpt-4o-mini'];
             for (const modelName of modelsToTry) {
                 try {
                     const aiRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {

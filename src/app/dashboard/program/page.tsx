@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { getPilgrimProgram } from '@/lib/actions/logistics';
+import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
 import ProgramClient from './_components/ProgramClient';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,7 @@ export default async function PilgrimProgramPage() {
 
   try {
     const { data: { user } } = await supabase.auth.getUser();
-    const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+    const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
     
     resolvedId = pilgrimCookieId || user?.id || 'demo-pilgrim-id';
     userEmail = user?.email || undefined;

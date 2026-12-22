@@ -22,13 +22,14 @@ const PermissionConsent = nextDynamic(
 );
 
 import { isAdminAuthenticated } from '@/lib/actions/auth';
+import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
 import ChecklistEditor from './_components/ChecklistEditor';
 import PaymentManager from './_components/PaymentManager';
 
 export default async function Dashboard({ searchParams }: { searchParams: { pilgrimId?: string } }) {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+    const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
 
     const isAdmin = await isAdminAuthenticated();
     const userPilgrimId = user ? await resolvePilgrimIdByEmail(user.id, user.email || undefined) : null;

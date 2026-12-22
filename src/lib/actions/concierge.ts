@@ -17,6 +17,7 @@ import {
     buildNusukWhatsAppUrl,
 } from '@/lib/data/nusukOffers';
 import { BRAND_EMAIL, BRAND_NAME, BRAND_SITE_URL } from '@/lib/config/brand';
+import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
 
 export async function getPilgrimsList(filters?: { groupId?: string; visaStatus?: string }) {
     const isAdmin = await isAdminAuthenticated();
@@ -488,7 +489,7 @@ export async function submitPilgrimPaymentProofAction(formData: FormData) {
         // Authentification et contrôle anti-IDOR
         const authClient = createClient();
         const { data: { user } } = await authClient.auth.getUser();
-        const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+        const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
         const isAdmin = await isAdminAuthenticated();
 
         let resolvedId: string | null = null;
@@ -816,7 +817,7 @@ export async function getPaymentProofSignedUrlAction(proofPath: string) {
     if (!isAdmin) {
         const authClient = createClient();
         const { data: { user } } = await authClient.auth.getUser();
-        const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+        const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
         const resolvedId = pilgrimCookieId || (user ? await resolvePilgrimIdByEmail(user.id, user.email || undefined) : null);
 
         if (!resolvedId) {
@@ -951,7 +952,8 @@ export async function requestRegistration(data: {
         const cleanEmail = data.email.trim().toLowerCase();
 
         // 1. Check if profile already exists for this email (dossier pèlerin déjà créé par l'agence)
-        const { data: existingProfile } = await supabase
+        const adminClient = createAdminClient();
+        const { data: existingProfile } = await adminClient
             .from('profiles')
             .select('id, full_name')
             .ilike('email', cleanEmail)
@@ -2046,7 +2048,6 @@ export async function extractFlightTicketOCR(formData: FormData) {
 
             const textResponse = jsonRes.choices?.[0]?.message?.content;
             if (textResponse) {
-                console.log("OpenRouter response:", textResponse);
                 const parsedData = safeParseJSON(textResponse);
                 
                 let flightSegments = [];
@@ -2085,7 +2086,9 @@ export async function extractFlightTicketOCR(formData: FormData) {
             return { error: `Erreur d'analyse par l'IA : ${e.message || "Erreur de format"}` };
         }
     } else {
-        console.log("No OPENROUTER_API_KEY detected in env.local. Using local heuristics...");
+        return {
+            error: "L'assistant OCR nécessite la variable serveur OPENROUTER_API_KEY (non configurée sur Vercel). Vous pouvez saisir le vol manuellement ci-dessous ou ajouter la clé API."
+        };
     }
     
     try {
@@ -2093,10 +2096,6 @@ export async function extractFlightTicketOCR(formData: FormData) {
     } catch (e) {
         console.error("Text extraction failed", e);
     }
-
-    console.log("=== OCR EXTRACTED TEXT ===");
-    console.log(rawText.substring(0, 3000));
-    console.log("==========================");
 
     const lowerText = (file.name + " " + rawText).toLowerCase();
     
@@ -3000,7 +2999,6 @@ export async function extractFlightTicketFromText(text: string) {
 
             const textResponse = jsonRes.choices?.[0]?.message?.content;
             if (textResponse) {
-                console.log("OpenRouter text response:", textResponse);
                 const parsedData = safeParseJSON(textResponse);
                 
                 let flightSegments = [];

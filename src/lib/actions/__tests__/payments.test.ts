@@ -11,6 +11,7 @@ import {
 import { createClient, createAdminClient } from '@/utils/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { isAdminAuthenticated } from '../auth';
+import { signPilgrimCookie } from '@/lib/utils/authProtection';
 
 // Mock Supabase Server Utils
 vi.mock('@/utils/supabase/server', () => {
@@ -57,13 +58,19 @@ vi.mock('next/cache', () => ({
 // Mock Next.js Cookies
 vi.mock('next/headers', () => ({
     cookies: vi.fn(() => ({
-        get: vi.fn((name: string) => name === 'pilgrim_id' ? { value: 'pilgrim-123' } : undefined)
+        get: vi.fn((name: string) => {
+            if (name === 'pilgrim_id') {
+                return { value: signPilgrimCookie('pilgrim-123') };
+            }
+            return undefined;
+        })
     }))
 }));
 
 describe('Payment modification actions', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        process.env.ADMIN_AUTH_SECRET = 'test-secret-for-unit-tests-only-123456';
     });
 
     it('should successfully update a payment', async () => {

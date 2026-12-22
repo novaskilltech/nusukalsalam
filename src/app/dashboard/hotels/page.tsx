@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { resolvePilgrimIdByEmail } from '@/lib/actions/logistics';
+import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PilgrimHotelsPage() {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+    const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
 
     // Query assigned room and hotels for the pilgrim
     let hotelsData: any[] = [];

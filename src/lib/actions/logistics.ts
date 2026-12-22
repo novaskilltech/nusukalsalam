@@ -5,6 +5,7 @@ import { FlightSchema, Flight } from '@/types/logistics';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { isAdminAuthenticated } from './auth';
+import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
 
 
 async function getAuthUserId(supabase: any): Promise<string> {
@@ -677,7 +678,7 @@ export async function createAssistanceRequest(data: { category: string, priority
     const supabase = createClient();
     try {
         const { data: { user } } = await supabase.auth.getUser();
-        const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+        const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
         const resolvedId = pilgrimCookieId || (user ? await resolvePilgrimIdByEmail(user.id, user.email || undefined) : null);
         
         if (!resolvedId) {
@@ -742,7 +743,7 @@ export async function submitDepartureRequest(data: {
     const supabase = createClient();
     try {
         const { data: { user } } = await supabase.auth.getUser();
-        const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+        const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
         const resolvedId = pilgrimCookieId || (user ? await resolvePilgrimIdByEmail(user.id, user.email || undefined) : null);
         
         if (!resolvedId) {

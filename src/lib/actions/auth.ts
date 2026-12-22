@@ -10,16 +10,18 @@ import {
     verifyPasswordTimingSafe,
     formatRemainingTimeFr,
     getAdminAuthSecret,
-    isValidSessionSecret
+    isValidSessionSecret,
+    signPilgrimCookie
 } from '@/lib/utils/authProtection';
 
 export async function checkEmailRegistration(email: string) {
-    const supabase = createClient();
+    const cleanEmail = email.trim().toLowerCase();
+    const supabase = createAdminClient();
     const { data, error } = await supabase
         .from('profiles')
         .select('id, role')
-        .ilike('email', email)
-        .single();
+        .ilike('email', cleanEmail)
+        .maybeSingle();
     
     if (error || !data) {
         return { allowed: false };
@@ -127,14 +129,16 @@ export async function isAdminAuthenticated() {
 }
 
 export async function sendOtpToPilgrim(email: string) {
+    const cleanEmail = email.trim().toLowerCase();
     const supabase = createClient();
+    const supabaseAdmin = createAdminClient();
     
     // 1. Vérifier si le pèlerin existe bien dans la base de données
-    const { data: profile, error: profileError } = await supabase
+    const { data: profile, error: profileError } = await supabaseAdmin
         .from('profiles')
         .select('id')
-        .ilike('email', email)
-        .single();
+        .ilike('email', cleanEmail)
+        .maybeSingle();
         
     if (profileError || !profile) {
         return { error: "Pèlerin introuvable en base." };
@@ -142,9 +146,8 @@ export async function sendOtpToPilgrim(email: string) {
 
     // Auto-provisioning dans auth.users si l'utilisateur y est manquant
     try {
-        const supabaseAdmin = createAdminClient();
         const { error: createError } = await supabaseAdmin.auth.admin.createUser({
-            email: email,
+            email: cleanEmail,
             email_confirm: true
         });
         if (createError) {
@@ -158,7 +161,7 @@ export async function sendOtpToPilgrim(email: string) {
 
     // 2. Envoyer le vrai code OTP via Supabase Auth
     const { error: authError } = await supabase.auth.signInWithOtp({
-        email: email,
+        email: cleanEmail,
         options: {
             shouldCreateUser: false // Ne pas inscrire de nouvel utilisateur inconnu
         }
@@ -172,11 +175,12 @@ export async function sendOtpToPilgrim(email: string) {
 }
 
 export async function verifyPilgrimOtp(email: string, token: string) {
+    const cleanEmail = email.trim().toLowerCase();
     const supabase = createClient();
     
     // 1. Vérifier le code OTP auprès de Supabase Auth
     const { data, error: authError } = await supabase.auth.verifyOtp({
-        email,
+        email: cleanEmail,
         token,
         type: 'email'
     });
@@ -185,22 +189,26 @@ export async function verifyPilgrimOtp(email: string, token: string) {
         return { error: "Code de sécurité incorrect ou expiré." };
     }
 
-    // 2. Récupérer l'ID utilisateur
-    const { data: profile } = await supabase
+    // 2. Récupérer l'ID utilisateur via le client admin (rôle anon interdit sur profiles)
+    const supabaseAdmin = createAdminClient();
+    const { data: profile } = await supabaseAdmin
         .from('profiles')
         .select('id')
-        .ilike('email', email)
-        .single();
+        .ilike('email', cleanEmail)
+        .maybeSingle();
 
     if (profile) {
-        // Définir le cookie pilgrim_id requis par le reste du dashboard
-        cookies().set('pilgrim_id', profile.id, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
-            maxAge: 60 * 60 * 24 * 7, // 7 jours
-            path: '/',
-        });
+        // Définir le cookie pilgrim_id signé HMAC requis par le reste du dashboard
+        const signed = signPilgrimCookie(profile.id);
+        if (signed) {
+            cookies().set('pilgrim_id', signed, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'strict',
+                maxAge: 60 * 60 * 24 * 7, // 7 jours
+                path: '/',
+            });
+        }
     }
 
     return { success: true };

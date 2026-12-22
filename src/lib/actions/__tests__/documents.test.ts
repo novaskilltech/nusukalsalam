@@ -8,6 +8,7 @@ import {
 import { createClient, createAdminClient } from '@/utils/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { isAdminAuthenticated } from '../auth';
+import { signPilgrimCookie } from '@/lib/utils/authProtection';
 
 const { SELF_ID, FAMILY_MEMBER_ID, STRANGER_ID, DOC_ID } = vi.hoisted(() => ({
     SELF_ID: 'a0000000-0000-4000-8000-000000000001',
@@ -68,7 +69,11 @@ vi.mock('next/headers', () => ({
     cookies: vi.fn(() => ({
         get: vi.fn((name: string) => {
             const val = mockCookiesValue[name];
-            return val ? { value: val } : undefined;
+            if (!val) return undefined;
+            if (name === 'pilgrim_id' && !val.includes('.')) {
+                return { value: signPilgrimCookie(val) };
+            }
+            return { value: val };
         })
     }))
 }));
@@ -76,6 +81,7 @@ vi.mock('next/headers', () => ({
 describe('uploadDocument Action', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        process.env.ADMIN_AUTH_SECRET = 'test-secret-for-unit-tests-only-123456';
         mockCookiesValue = { pilgrim_id: SELF_ID };
     });
 
@@ -330,6 +336,7 @@ describe('uploadDocument Action', () => {
 describe('deleteDocumentAction', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        process.env.ADMIN_AUTH_SECRET = 'test-secret-for-unit-tests-only-123456';
         mockCookiesValue = { pilgrim_id: SELF_ID };
     });
 

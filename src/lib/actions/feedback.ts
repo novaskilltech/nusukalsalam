@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { resolvePilgrimIdByEmail } from './logistics';
 import { isAdminAuthenticated } from './auth';
+import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
 
 export interface FeedbackData {
     flight_rating: number;
@@ -22,7 +23,7 @@ export async function submitFeedbackAction(data: FeedbackData) {
     const supabase = createClient();
     const adminClient = createAdminClient();
     const { data: { user } } = await supabase.auth.getUser();
-    const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+    const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
     const resolvedId = pilgrimCookieId || (user ? await resolvePilgrimIdByEmail(user.id, user.email || undefined) : null);
 
     if (!resolvedId) {
@@ -91,7 +92,7 @@ export async function getPilgrimFeedback() {
     const supabase = createClient();
     const adminClient = createAdminClient();
     const { data: { user } } = await supabase.auth.getUser();
-    const pilgrimCookieId = cookies().get('pilgrim_id')?.value;
+    const pilgrimCookieId = verifyPilgrimCookie(cookies().get('pilgrim_id')?.value);
     const resolvedId = pilgrimCookieId || (user ? await resolvePilgrimIdByEmail(user.id, user.email || undefined) : null);
 
     if (!resolvedId) {

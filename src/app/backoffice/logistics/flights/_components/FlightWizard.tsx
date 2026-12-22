@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Plane, Plus, Trash2, Save, Loader2, CheckCircle2, Upload } from 'lucide-react';
+import { Plane, Plus, Trash2, Save, Loader2, CheckCircle2, Upload, AlertCircle } from 'lucide-react';
 import { createFlight } from '@/lib/actions/logistics';
 import { extractFlightTicketOCR } from '@/lib/actions/concierge';
 import { FlightSegment } from '@/types/logistics';
@@ -9,6 +9,7 @@ import { FlightSegment } from '@/types/logistics';
 export default function FlightWizard({ agencyId }: { agencyId: string }) {
     const [loading, setLoading] = useState(false);
     const [ocrLoading, setOcrLoading] = useState(false);
+    const [ocrFeedback, setOcrFeedback] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
     const [success, setSuccess] = useState(false);
     const [type, setType] = useState<'ALLER' | 'RETOUR'>('ALLER');
 
@@ -25,11 +26,13 @@ export default function FlightWizard({ agencyId }: { agencyId: string }) {
     };
 
     const handleOcrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
+        const inputEl = e.target;
+        const file = inputEl.files?.[0];
         if (!file) return;
         
         try {
             setOcrLoading(true);
+            setOcrFeedback(null);
             const formData = new FormData();
             formData.append('ticket', file);
             
@@ -56,14 +59,15 @@ export default function FlightWizard({ agencyId }: { agencyId: string }) {
                     };
                     setSegments([newSegment]);
                 }
-                alert("Billet d'avion analysé et importé avec succès !");
+                setOcrFeedback({ type: 'success', message: "Billet d'avion analysé et importé avec succès !" });
             } else {
-                alert(res.error || "Impossible d'analyser le billet.");
+                setOcrFeedback({ type: 'error', message: res.error || "Impossible d'analyser le billet." });
             }
         } catch (err) {
             console.error(err);
-            alert("Erreur lors de l'analyse du document.");
+            setOcrFeedback({ type: 'error', message: "Erreur lors de l'analyse du document." });
         } finally {
+            inputEl.value = '';
             setOcrLoading(false);
         }
     };
@@ -165,6 +169,23 @@ export default function FlightWizard({ agencyId }: { agencyId: string }) {
                     <span className="uppercase tracking-widest text-[10px] font-black">{success ? "Enregistré !" : "Sauvegarder"}</span>
                 </button>
             </div>
+
+            {ocrFeedback && (
+                <div
+                    className={`flex items-start gap-3 p-4 rounded-2xl border text-xs font-semibold ${
+                        ocrFeedback.type === 'error'
+                            ? 'bg-red-500/10 border-red-500/30 text-red-400'
+                            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                    }`}
+                >
+                    {ocrFeedback.type === 'error' ? (
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    ) : (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    )}
+                    <span>{ocrFeedback.message}</span>
+                </div>
+            )}
 
             <div className="space-y-6">
                 {segments.map((segment, index) => (
