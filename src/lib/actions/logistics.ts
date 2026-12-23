@@ -2065,7 +2065,7 @@ export async function parsePlanningTextAction(text: string) {
             headers: {
                 "Authorization": `Bearer ${openrouterKey}`,
                 "Content-Type": "application/json",
-                "HTTP-Referer": "https://nusukalsalam.com",
+                "HTTP-Referer": "https://nusukalsalam.fr",
                 "X-Title": "Nusuk Alsalam"
             },
             body: JSON.stringify({
