@@ -46,8 +46,8 @@ export default function CgvPage() {
       <div className="rounded-2xl bg-amber-950/50 border border-amber-400/50 p-4 flex items-start gap-3 text-xs text-amber-100">
         <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
         <p>
-          <strong>Note juridique :</strong> les barèmes d’annulation précis et les références exactes de l’entreprise
-          (<code>{BRAND_LEGAL_PLACEHOLDERS.atoutFranceIm}</code>, médiateur MTV) doivent être validés par le client avant mise en production.
+          <strong>Derniers éléments à valider avant mise en production :</strong> le barème d’annulation contractuel, la
+          référence de police d’assurance RCP et la confirmation d’adhésion au médiateur MTV.
         </p>
       </div>
 
@@ -56,7 +56,9 @@ export default function CgvPage() {
           <h2 className="font-display text-2xl text-[#d7b56d]">Article 1 — Objet &amp; Champ d’application</h2>
           <p>
             Les présentes Conditions Générales de Vente régissent les prestations de voyages à forfait (Omra, Hajj, séjours
-            Muslim-Friendly) et services de mobilité proposés par {BRAND_NAME} ({BRAND_ADDRESS}, {BRAND_EMAIL},{' '}
+            Muslim-Friendly) et services de mobilité proposés par <strong>{BRAND_LEGAL_PLACEHOLDERS.legalForm}</strong>,
+            immatriculée {BRAND_LEGAL_PLACEHOLDERS.siretRcs}, immatriculation Atout France <strong>IM069240005</strong>,
+            garantie financière {BRAND_LEGAL_PLACEHOLDERS.apstGuarantee} ({BRAND_ADDRESS}, {BRAND_EMAIL},{' '}
             {BRAND_PHONE_PRIMARY}).
           </p>
         </div>

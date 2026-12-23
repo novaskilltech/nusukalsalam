@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         <h1 className="font-display text-4xl sm:text-5xl text-[#fdfbf7]">
           Politique de confidentialité
         </h1>
-        <p className="text-sm text-[#c8c4bc]">Responsable de traitement : {BRAND_NAME} — {BRAND_ADDRESS}</p>
+        <p className="text-sm text-[#c8c4bc]">Responsable de traitement : NUSUK ALSALAM SAS (981 091 432 R.C.S. Lyon) — {BRAND_ADDRESS}</p>
       </header>
 
       <section className="glass rounded-3xl p-6 sm:p-8 space-y-6 border border-[#d7b56d]/25 text-sm text-[#efe6d6] leading-relaxed">
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
         <div className="space-y-2 pt-4 border-t border-white/10">
           <h2 className="font-display text-2xl text-[#d7b56d]">3. Sous-traitants &amp; Transferts</h2>
           <p>
-            Vos données ne sont jamais revendues. Elles sont transmises uniquement aux prestataires nécessaires à l’exécution du voyage (compagnies aériennes, hôteliers, autorités saoudiennes pour les visas) et hébergées auprès de prestataires techniques encadrés (Supabase UE/Francfort, Vercel).
+            Vos données ne sont jamais revendues. Elles sont transmises uniquement aux prestataires nécessaires à l’exécution du voyage (compagnies aériennes, hôteliers, autorités saoudiennes pour les visas) et hébergées auprès de prestataires techniques encadrés (Supabase Union Européenne — eu-west-1 Irlande, Vercel).
           </p>
         </div>
 

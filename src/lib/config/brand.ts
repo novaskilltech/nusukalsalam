@@ -30,11 +30,11 @@ export const BRAND_GOOGLE_REVIEWS_URL = 'https://maps.app.goo.gl/tcpoAkRDFRDvzgg
 export const BRAND_GOOGLE_RATING = '5,0 / 5';
 
 export const BRAND_ACCREDITATIONS = [
-    { name: 'Atout France', detail: 'Immatriculation opérateur de voyages (en cours de publication légale)' },
+    { name: 'Atout France', detail: 'Immatriculation opérateur de voyages IM069240005 (valable jusqu’au 02/04/2027)' },
     { name: 'EDV', detail: 'Membre Les Entreprises du Voyage' },
-    { name: 'APST', detail: 'Garantie financière des fonds déposés' },
+    { name: 'APST', detail: 'Garantie financière des fonds déposés — 15 Avenue Carnot, 75017 Paris' },
     { name: 'IATA', detail: 'Accréditation billetterie aérienne internationale' },
-    { name: 'Assurance RCP', detail: 'Responsabilité Civile Professionnelle (SwissLife / Hiscox)' },
+    { name: 'Assurance RCP', detail: 'Responsabilité Civile Professionnelle' },
 ] as const;
 
 export const BRAND_PAYMENT_METHODS_IN_AGENCY = [
@@ -48,9 +48,10 @@ export const BRAND_PAYMENT_METHODS_IN_AGENCY = [
 ] as const;
 
 export const BRAND_LEGAL_PLACEHOLDERS = {
-    legalForm: '[À COMPLÉTER PAR LE CLIENT — Forme juridique & Capital social]',
-    siretRcs: '[À COMPLÉTER PAR LE CLIENT — SIRET / RCS Lyon]',
-    atoutFranceIm: '[À COMPLÉTER PAR LE CLIENT — N° Atout France IM069XXXXXX]',
-    rcpPolicy: '[À COMPLÉTER PAR LE CLIENT — N° de police RCP SwissLife / Hiscox]',
-    publicationDirector: '[À COMPLÉTER PAR LE CLIENT — Nom du directeur de publication]',
+    legalForm: 'NUSUK ALSALAM — Société par actions simplifiée (SAS) au capital de 10 000,00 €',
+    siretRcs: '981 091 432 R.C.S. Lyon (N° de gestion 2023B09027 · EUID FR6901.981091432)',
+    atoutFranceIm: 'IM069240005 (Registre des opérateurs de voyages et de séjours — valable jusqu’au 02/04/2027)',
+    apstGuarantee: 'APST — Association Professionnelle de Solidarité du Tourisme, 15 Avenue Carnot, 75017 Paris',
+    rcpPolicy: '[À COMPLÉTER PAR LE CLIENT — Nom de l’assureur & N° de police RCP]',
+    publicationDirector: 'M. Abdulsalam ALBADI (Président)',
 } as const;

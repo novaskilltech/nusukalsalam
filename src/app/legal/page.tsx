@@ -43,9 +43,8 @@ export default function LegalPage() {
       <div className="rounded-2xl bg-amber-950/50 border border-amber-400/50 p-4 flex items-start gap-3 text-xs text-amber-100">
         <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
         <p>
-          <strong>Validation client requise avant mise en production :</strong> les informations signalées par{' '}
-          <code>[À COMPLÉTER PAR LE CLIENT]</code> doivent être renseignées avec les références officielles de l’entreprise
-          (Kbis, immatriculation Atout France <code>IM...</code> et attestation RCP).
+          <strong>Dernier élément à compléter avant mise en ligne :</strong> le nom de l’assureur et le numéro de police{' '}
+          <strong>RCP</strong> (<code>[À COMPLÉTER PAR LE CLIENT]</code>), coupés sur le justificatif transmis.
         </p>
       </div>
 
@@ -72,7 +71,7 @@ export default function LegalPage() {
           <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
             <li><strong>Immatriculation Atout France :</strong> {BRAND_LEGAL_PLACEHOLDERS.atoutFranceIm}</li>
             <li><strong>Syndicat professionnel :</strong> Membre de Les Entreprises du Voyage (EDV)</li>
-            <li><strong>Garantie financière :</strong> APST — Association Professionnelle de Solidarité du Tourisme (protection des fonds déposés)</li>
+            <li><strong>Garantie financière :</strong> {BRAND_LEGAL_PLACEHOLDERS.apstGuarantee}</li>
             <li><strong>Assurance Responsabilité Civile Professionnelle (RCP) :</strong> {BRAND_LEGAL_PLACEHOLDERS.rcpPolicy}</li>
             <li><strong>Accréditation aérienne :</strong> IATA</li>
           </ul>
@@ -81,7 +80,7 @@ export default function LegalPage() {
         <div className="space-y-2 pt-4 border-t border-white/10">
           <h2 className="font-display text-2xl text-[#d7b56d]">3. Hébergement &amp; Infrastructure</h2>
           <p>
-            L’application web est hébergée sur une infrastructure cloud sécurisée (Vercel Inc. &amp; Supabase UE/Francfort),
+            L’application web est hébergée sur une infrastructure cloud sécurisée (Vercel Inc. &amp; Supabase Union Européenne — eu-west-1 Irlande),
             avec chiffrement des communications en transit (HTTPS/TLS) et cloisonnement strict des données.
           </p>
         </div>

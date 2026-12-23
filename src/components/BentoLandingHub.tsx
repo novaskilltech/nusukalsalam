@@ -1379,7 +1379,7 @@ export default function BentoLandingHub() {
         </div>
 
         <div className="max-w-7xl mx-auto mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#c8c4bc]/80">
-          <p>© {new Date().getFullYear()} {BRAND_NAME}. Tous droits réservés. Agence agréée Atout France, EDV &amp; garantie APST.</p>
+          <p>© {new Date().getFullYear()} {BRAND_NAME} SAS (981 091 432 R.C.S. Lyon). Tous droits réservés. Agence agréée Atout France IM069240005, EDV &amp; garantie APST.</p>
           <p className="inline-flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5 text-[#d7b56d]" /> France · Arabie Saoudite · Émirats · Oman
           </p>
