@@ -73,7 +73,7 @@ describe('3D Promotional Flyers & Persistent Cloud Storage Tests', () => {
         expect(decoded).toContain('Lyon Saint-Exupéry (LYS)');
         expect(decoded).toContain('08 au 15 Décembre 2026');
         expect(decoded).toContain('1 290 €');
-        expect(decoded).toContain('https://nusukalsalam.com/offres/flyer-lyon-decembre');
+        expect(decoded).toContain('https://nusukalsalam.fr/offres/flyer-lyon-decembre');
     });
 
     it('extracts airport, dates, price, and title accurately from raw flyer text (AI Extraction helper)', () => {

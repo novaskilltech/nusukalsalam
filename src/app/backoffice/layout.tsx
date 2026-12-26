@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Users, Plane, Hotel, LayoutDashboard, Settings, Bell, LogOut, Menu, X, Star, Route, Compass, Sparkles } from 'lucide-react';
+import { Users, Plane, Hotel, LayoutDashboard, Settings, Bell, LogOut, Menu, X, Star, Route, Compass, Sparkles, Database } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -44,6 +44,7 @@ export default function BackofficeLayout({
                         { icon: Route, label: 'Transferts', href: '/backoffice/logistics/transfers' },
                         { icon: Star, label: 'Avis Pèlerins', href: '/backoffice/feedbacks' },
                         { icon: Bell, label: 'Notifications', href: '/backoffice/notifications' },
+                        { icon: Database, label: 'Import / Export', href: '/backoffice/import' },
                         { icon: Settings, label: 'Paramètres', href: '/backoffice/settings' },
                     ].map((item) => (
 
@@ -91,6 +92,7 @@ export default function BackofficeLayout({
                                     { icon: Route, label: 'Transferts', href: '/backoffice/logistics/transfers' },
                                     { icon: Star, label: 'Avis Pèlerins', href: '/backoffice/feedbacks' },
                                     { icon: Bell, label: 'Notifications', href: '/backoffice/notifications' },
+                                    { icon: Database, label: 'Import / Export', href: '/backoffice/import' },
                                     { icon: Settings, label: 'Paramètres', href: '/backoffice/settings' },
                                 ].map((item) => (
                                     <Link

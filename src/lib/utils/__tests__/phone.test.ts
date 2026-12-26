@@ -56,7 +56,7 @@ describe('Phone formatting utilities for WhatsApp (Nusuk Alsalam)', () => {
         expect(decoded).toContain('Hajj Sérénité');
     });
 
-    it('generates flyer WhatsApp URL pointing to nusukalsalam.com', () => {
+    it('generates flyer WhatsApp URL pointing to nusukalsalam.fr', () => {
         const url = getFlyerWhatsAppUrl({
             id: 'omra-premium',
             title: 'Omra Premium',
@@ -65,6 +65,6 @@ describe('Phone formatting utilities for WhatsApp (Nusuk Alsalam)', () => {
             price: '1 199 €',
         });
         const decoded = decodeURIComponent(url);
-        expect(decoded).toContain('https://nusukalsalam.com/offres/omra-premium');
+        expect(decoded).toContain('https://nusukalsalam.fr/offres/omra-premium');
     });
 });

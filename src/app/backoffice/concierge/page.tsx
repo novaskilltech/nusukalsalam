@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { 
     Users, Plus, Search, User, CreditCard, 
     FileCheck, ShieldAlert, ArrowRight, Loader2, 
@@ -406,7 +407,7 @@ export default function ConciergeDashboard() {
             const downloadAnchor = document.createElement('a');
             const today = new Date().toISOString().split('T')[0];
             downloadAnchor.setAttribute("href", url);
-            downloadAnchor.setAttribute("download", `mon-omra-pelerins-ia-${today}.json`);
+            downloadAnchor.setAttribute("download", `nusuk-alsalam-pelerins-${today}.json`);
             document.body.appendChild(downloadAnchor);
             downloadAnchor.click();
             downloadAnchor.remove();
@@ -1111,6 +1112,16 @@ export default function ConciergeDashboard() {
                     <p className="text-dim text-sm mt-1 italic">Administration, validation des visas et encaissements pèlerins.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                    {/* Raccourci Import CSV / JSON */}
+                    <Link
+                        href="/backoffice/import"
+                        title="Importer une base CSV ou JSON (Pèlerins, Groupes, Hôtels, Vols, Hajj)"
+                        className="flex items-center gap-2 px-4 py-3 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-400 rounded-2xl font-black uppercase tracking-wider text-[10px] transition-all shadow-md active:scale-95"
+                    >
+                        <Upload className="w-4 h-4 text-amber-400" />
+                        <span>Importer CSV / JSON</span>
+                    </Link>
+
                     {/* Bouton Export JSON IA */}
                     <button 
                         type="button"
