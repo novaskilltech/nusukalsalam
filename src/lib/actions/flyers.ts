@@ -5,6 +5,7 @@ import { isAdminAuthenticated } from './auth';
 import { revalidatePath } from 'next/cache';
 import { FlyerOffer, extractFlyerInfoFromText } from '@/lib/utils/flyers';
 import { validateUploadedFile } from '@/types/documents';
+import { callOpenRouterChat } from '@/lib/utils/openrouter';
 
 export type { FlyerOffer };
 
@@ -351,45 +352,31 @@ Lis attentivement le flyer fourni et extrait précisément les éléments suivan
   "description": "Courte description des prestations incluses (hôtels, vols, transferts)"
 }`;
 
-            const modelsToTry = ['google/gemini-2.5-flash', 'openai/gpt-4o-mini'];
-            for (const modelName of modelsToTry) {
-                try {
-                    const aiRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': `Bearer ${openRouterKey}`,
-                            'Content-Type': 'application/json'
+            try {
+                const aiRes = await callOpenRouterChat({
+                    apiKey: openRouterKey,
+                    messages: [
+                        {
+                            role: 'user',
+                            content: [
+                                { type: 'text', text: prompt },
+                                { type: 'image_url', image_url: { url: dataUri } },
+                            ],
                         },
-                        body: JSON.stringify({
-                            model: modelName,
-                            messages: [
-                                {
-                                    role: 'user',
-                                    content: [
-                                        { type: 'text', text: prompt },
-                                        { type: 'image_url', image_url: { url: dataUri } }
-                                    ]
-                                }
-                            ]
-                        })
-                    });
-
-                    if (aiRes.ok) {
-                        const aiJson = await aiRes.json();
-                        const rawContent = aiJson.choices?.[0]?.message?.content || '';
-                        const jsonClean = rawContent.replace(/```json/g, '').replace(/```/g, '').trim();
-                        const parsed = JSON.parse(jsonClean);
-                        if (parsed.title) extractedData.title = parsed.title;
-                        if (parsed.airport) extractedData.airport = parsed.airport;
-                        if (parsed.dates) extractedData.dates = parsed.dates;
-                        if (parsed.price) extractedData.price = parsed.price;
-                        if (parsed.badge) extractedData.badge = parsed.badge;
-                        if (parsed.description) extractedData.description = parsed.description;
-                        break; // Succès !
-                    }
-                } catch (aiErr) {
-                    console.warn(`AI Vision flyer extraction failed with ${modelName}:`, aiErr);
+                    ],
+                });
+                if (aiRes.ok && aiRes.content) {
+                    const jsonClean = aiRes.content.replace(/```json/g, '').replace(/```/g, '').trim();
+                    const parsed = JSON.parse(jsonClean);
+                    if (parsed.title) extractedData.title = parsed.title;
+                    if (parsed.airport) extractedData.airport = parsed.airport;
+                    if (parsed.dates) extractedData.dates = parsed.dates;
+                    if (parsed.price) extractedData.price = parsed.price;
+                    if (parsed.badge) extractedData.badge = parsed.badge;
+                    if (parsed.description) extractedData.description = parsed.description;
                 }
+            } catch (aiErr) {
+                console.warn('AI Vision flyer extraction failed:', aiErr);
             }
         }
 

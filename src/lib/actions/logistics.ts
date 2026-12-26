@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { isAdminAuthenticated } from './auth';
 import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
+import { callOpenRouterChat } from '@/lib/utils/openrouter';
 
 
 async function getAuthUserId(supabase: any): Promise<string> {
@@ -2058,22 +2059,13 @@ export async function parsePlanningTextAction(text: string) {
         return { error: "Clé API OpenRouter manquante" };
     }
 
-    console.log("Using OpenRouter to parse raw planning text...");
     try {
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${openrouterKey}`,
-                "Content-Type": "application/json",
-                "HTTP-Referer": "https://nusukalsalam.fr",
-                "X-Title": "Nusuk Alsalam"
-            },
-            body: JSON.stringify({
-                model: "google/gemini-2.5-flash",
-                messages: [
-                    {
-                        role: "user",
-                        content: `Tu es un assistant spécialisé dans l'organisation de l'Omra. Analyse le texte brut décrivant le programme d'une journée et extrais-en la liste ordonnée chronologiquement des activités.
+        const aiResult = await callOpenRouterChat({
+            apiKey: openrouterKey,
+            messages: [
+                {
+                    role: 'user',
+                    content: `Tu es un assistant spécialisé dans l'organisation de l'Omra. Analyse le texte brut décrivant le programme d'une journée et extrais-en la liste ordonnée chronologiquement des activités.
 Pour chaque activité identifiée, détermine avec précision :
 - time : l'heure ou plage horaire (ex: "04:30" ou "05:30 - 06:30" ou "12:25")
 - title : le titre de l'activité (ex: "Arrivée à La Mecque" ou "Repos obligatoire")
@@ -2091,35 +2083,28 @@ Donne uniquement le tableau JSON d'objets brut (sans bloc de code markdown, pas 
     "type": "...",
     "description": "..."
   }
-]`
-                    },
-                    {
-                        role: "user",
-                        content: `Voici le texte à analyser :\n\n${text}`
-                    }
-                ]
-            })
+]`,
+                },
+                {
+                    role: 'user',
+                    content: `Voici le texte à analyser :\n\n${text}`,
+                },
+            ],
         });
 
-        if (!response.ok) {
-            const errText = await response.text();
-            console.error("OpenRouter API error:", errText);
-            throw new Error("Erreur de l'API OpenRouter");
+        if (!aiResult.ok || !aiResult.content) {
+            return { error: `Erreur API OpenRouter : ${aiResult.error || 'Analyse indisponible'}` };
         }
 
-        const jsonRes = await response.json();
-        const textResponse = jsonRes.choices?.[0]?.message?.content;
-        if (textResponse) {
-            const cleanedText = textResponse.replace(/```json/g, '').replace(/```/g, '').trim();
-            const parsedActivities = JSON.parse(cleanedText);
-            if (Array.isArray(parsedActivities)) {
-                return { success: true, activities: parsedActivities };
-            }
+        const cleanedText = aiResult.content.replace(/```json/g, '').replace(/```/g, '').trim();
+        const parsedActivities = JSON.parse(cleanedText);
+        if (Array.isArray(parsedActivities)) {
+            return { success: true, activities: parsedActivities };
         }
-        return { error: "Format de réponse invalide" };
+        return { error: 'Format de réponse invalide' };
     } catch (e: any) {
-        console.error("Error parsing planning text:", e);
-        return { error: e.message || "Erreur de traitement du planning" };
+        console.error('Error parsing planning text:', e?.message || 'parse error');
+        return { error: e.message || 'Erreur de traitement du planning' };
     }
 }
 

@@ -18,6 +18,7 @@ import {
 } from '@/lib/data/nusukOffers';
 import { BRAND_EMAIL, BRAND_NAME, BRAND_SITE_URL } from '@/lib/config/brand';
 import { verifyPilgrimCookie } from '@/lib/utils/authProtection';
+import { callOpenRouterChat } from '@/lib/utils/openrouter';
 
 export async function getPilgrimsList(filters?: { groupId?: string; visaStatus?: string }) {
     const isAdmin = await isAdminAuthenticated();
@@ -1973,240 +1974,90 @@ export async function extractFlightTicketOCR(formData: FormData) {
         return { error: "Aucun fichier reçu" };
     }
 
-    // Simulate scanning delay
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
     const buffer = Buffer.from(await file.arrayBuffer());
-    
-    // Extract local text
-    let rawText = "";
-    try {
-        rawText = decompressPdfStreams(buffer);
-    } catch (e) {
-        console.error("Text extraction failed", e);
-    }
-
     const openrouterKey = process.env.OPENROUTER_API_KEY;
 
     if (openrouterKey) {
-        console.log("Using OpenRouter API with google/gemini-2.5-flash...");
         try {
-            let userContent: any[] = [];
-            const mimeType = file.type || "application/pdf";
+            const userContent: any[] = [];
+            const mimeType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png');
+            const isPdf = mimeType === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+            const base64Data = buffer.toString('base64');
 
-            if (rawText && rawText.trim().length > 30) {
+            if (isPdf) {
                 userContent.push({
-                    type: "text",
-                    text: `Voici le contenu textuel extrait du billet d'avion : \n\n${rawText}\n\nExtrais TOUS les segments de vol présents dans ce billet d'avion. Donne uniquement l'objet JSON brut (sans bloc de code markdown, pas de \`\`\`json) avec les clés exactes : segments (un tableau d'objets, chaque objet ayant les clés exactes: flight_number, airline, departure_airport [IATA 3 lettres], arrival_airport [IATA 3 lettres], departure_time [format ISO YYYY-MM-DDTHH:MM:SS], arrival_time [format ISO YYYY-MM-DDTHH:MM:SS]), baggage_policy (politique de bagage globale extraite, ex: '2 x 23kg'), et pnr (le code de réservation ou dossier PNR s'il existe dans le billet, ex: 'ABC12D').`
+                    type: 'text',
+                    text: "Extrais TOUS les segments de vol présents dans ce billet d'avion PDF en format JSON. Donne uniquement l'objet JSON brut (sans bloc de code markdown, pas de ```json) avec les clés exactes : segments (un tableau d'objets, chaque objet ayant les clés exactes: flight_number, airline, departure_airport [IATA 3 lettres], arrival_airport [IATA 3 lettres], departure_time [format ISO YYYY-MM-DDTHH:MM:SS], arrival_time [format ISO YYYY-MM-DDTHH:MM:SS]), baggage_policy (politique de bagage globale extraite, ex: '2 x 23kg'), et pnr (le code de réservation ou dossier PNR s'il existe dans le billet, ex: 'ABC12D').",
+                });
+                userContent.push({
+                    type: 'file',
+                    file: {
+                        filename: file.name || 'ticket.pdf',
+                        file_data: `data:application/pdf;base64,${base64Data}`,
+                    },
                 });
             } else {
-                const base64Data = buffer.toString('base64');
                 userContent.push({
-                    type: "text",
-                    text: "Extrais TOUS les segments de vol présents dans ce billet d'avion en format JSON. Donne uniquement l'objet JSON brut (sans bloc de code markdown, pas de \`\`\`json) avec les clés exactes : segments (un tableau d'objets, chaque objet ayant les clés exactes: flight_number, airline, departure_airport [IATA 3 lettres], arrival_airport [IATA 3 lettres], departure_time [format ISO YYYY-MM-DDTHH:MM:SS], arrival_time [format ISO YYYY-MM-DDTHH:MM:SS]), baggage_policy (politique de bagage globale extraite, ex: '2 x 23kg'), et pnr (le code de réservation ou dossier PNR s'il existe dans le billet, ex: 'ABC12D')."
+                    type: 'text',
+                    text: "Extrais TOUS les segments de vol présents dans cette capture de billet d'avion en format JSON. Donne uniquement l'objet JSON brut (sans bloc de code markdown, pas de ```json) avec les clés exactes : segments (un tableau d'objets, chaque objet ayant les clés exactes: flight_number, airline, departure_airport [IATA 3 lettres], arrival_airport [IATA 3 lettres], departure_time [format ISO YYYY-MM-DDTHH:MM:SS], arrival_time [format ISO YYYY-MM-DDTHH:MM:SS]), baggage_policy (politique de bagage globale extraite, ex: '2 x 23kg'), et pnr (le code de réservation ou dossier PNR s'il existe dans le billet, ex: 'ABC12D').",
                 });
                 userContent.push({
-                    type: "image_url",
+                    type: 'image_url',
                     image_url: {
-                        url: `data:${mimeType};base64,${base64Data}`
-                    }
+                        url: `data:${mimeType};base64,${base64Data}`,
+                    },
                 });
             }
 
-            const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${openrouterKey}`,
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": BRAND_SITE_URL,
-                    "X-Title": BRAND_NAME
-                },
-                body: JSON.stringify({
-                    model: "google/gemini-2.5-flash",
-                    messages: [
-                        {
-                            role: "user",
-                            content: userContent
-                        }
-                    ]
-                })
+            const aiResult = await callOpenRouterChat({
+                apiKey: openrouterKey,
+                messages: [{ role: 'user', content: userContent }],
             });
 
-            if (!response.ok) {
-                const errText = await response.text();
-                console.error("OpenRouter API Error details:", errText);
-                throw new Error("Erreur de l'API OpenRouter");
+            if (!aiResult.ok || !aiResult.content) {
+                return { error: `Erreur API OpenRouter : ${aiResult.error || 'Analyse indisponible'}` };
             }
 
-            const jsonRes = await response.json();
-            
-            // Check for OpenRouter error payload
-            if (jsonRes.error) {
-                console.error("OpenRouter API returned error payload:", jsonRes.error);
-                return { error: `Erreur API OpenRouter : ${jsonRes.error.message || "Problème d'allocation ou crédit"}` };
+            const parsedData = safeParseJSON(aiResult.content);
+            let flightSegments = [];
+            if (parsedData.segments && Array.isArray(parsedData.segments)) {
+                flightSegments = parsedData.segments;
+            } else if (parsedData.flight_number || parsedData.airline) {
+                flightSegments = [parsedData];
             }
 
-            const textResponse = jsonRes.choices?.[0]?.message?.content;
-            if (textResponse) {
-                const parsedData = safeParseJSON(textResponse);
-                
-                let flightSegments = [];
-                if (parsedData.segments && Array.isArray(parsedData.segments)) {
-                    flightSegments = parsedData.segments;
-                } else if (parsedData.flight_number || parsedData.airline) {
-                    flightSegments = [parsedData];
-                }
-                
-                const firstSeg = flightSegments[0] || {};
+            const firstSeg = flightSegments[0] || {};
 
-                return {
-                    success: true,
-                    data: {
-                        flight_number: firstSeg.flight_number || parsedData.flight_number || "TK1822",
-                        airline: firstSeg.airline || parsedData.airline || "Turkish Airlines",
-                        departure_airport: firstSeg.departure_airport || parsedData.departure_airport || "CDG",
-                        arrival_airport: firstSeg.arrival_airport || parsedData.arrival_airport || "JED",
-                        departure_time: firstSeg.departure_time || parsedData.departure_time || "2026-06-25T11:15:00",
-                        arrival_time: firstSeg.arrival_time || parsedData.arrival_time || "2026-06-25T19:30:00",
-                        baggage_policy: parsedData.baggage_policy || "2 x 23kg",
-                        pnr: parsedData.pnr || "",
-                        segments: flightSegments.map((s: any) => ({
-                            flight_number: s.flight_number || "TK1822",
-                            airline: s.airline || "Turkish Airlines",
-                            departure_airport: s.departure_airport || "CDG",
-                            arrival_airport: s.arrival_airport || "JED",
-                            departure_time: s.departure_time || "2026-06-25T11:15:00",
-                            arrival_time: s.arrival_time || "2026-06-25T19:30:00"
-                        }))
-                    }
-                };
-            }
+            return {
+                success: true,
+                data: {
+                    flight_number: firstSeg.flight_number || parsedData.flight_number || '',
+                    airline: firstSeg.airline || parsedData.airline || '',
+                    departure_airport: firstSeg.departure_airport || parsedData.departure_airport || '',
+                    arrival_airport: firstSeg.arrival_airport || parsedData.arrival_airport || '',
+                    departure_time: firstSeg.departure_time || parsedData.departure_time || '',
+                    arrival_time: firstSeg.arrival_time || parsedData.arrival_time || '',
+                    baggage_policy: parsedData.baggage_policy || '2 x 23kg',
+                    pnr: parsedData.pnr || '',
+                    segments: flightSegments.map((s: any) => ({
+                        flight_number: s.flight_number || '',
+                        airline: s.airline || '',
+                        departure_airport: s.departure_airport || '',
+                        arrival_airport: s.arrival_airport || '',
+                        departure_time: s.departure_time || '',
+                        arrival_time: s.arrival_time || '',
+                    })),
+                },
+            };
         } catch (e: any) {
-            console.error("Failed to parse ticket using OpenRouter API", e);
-            return { error: `Erreur d'analyse par l'IA : ${e.message || "Erreur de format"}` };
+            console.error('Failed to parse ticket using OpenRouter API:', e?.message || 'parse error');
+            return { error: `Erreur d'analyse par l'IA : ${e.message || 'Erreur de format'}` };
         }
     } else {
         return {
             error: "L'assistant OCR nécessite la variable serveur OPENROUTER_API_KEY (non configurée sur Vercel). Vous pouvez saisir le vol manuellement ci-dessous ou ajouter la clé API."
         };
     }
-    
-    try {
-        rawText = decompressPdfStreams(buffer);
-    } catch (e) {
-        console.error("Text extraction failed", e);
-    }
-
-    const lowerText = (file.name + " " + rawText).toLowerCase();
-    
-    // Heuristics/OCR parser
-    let airline = "Turkish Airlines";
-    let flight_number = "TK1822";
-    let departure_airport = "CDG";
-    let arrival_airport = "JED";
-    let departure_time = "2026-06-25T11:15:00";
-    let arrival_time = "2026-06-25T19:30:00";
-    let baggage_policy = "2 x 23kg inclus + 8kg en cabine";
-
-    // 1. Detect Airline
-    if (lowerText.includes("saudia") || lowerText.includes("saudi") || lowerText.includes("sv ")) {
-        airline = "Saudi Arabian Airlines";
-        flight_number = "SV126";
-        departure_airport = "CDG";
-        arrival_airport = "MED";
-        baggage_policy = "2 x 23kg inclus + 10kg en cabine";
-    } else if (lowerText.includes("royal air maroc") || lowerText.includes("maroc") || lowerText.includes("ram") || lowerText.includes("at ")) {
-        airline = "Royal Air Maroc";
-        flight_number = "AT257";
-        departure_airport = "ORY";
-        arrival_airport = "JED";
-        baggage_policy = "1 x 23kg inclus + 5kg en cabine";
-    } else if (lowerText.includes("air france") || lowerText.includes("af ")) {
-        airline = "Air France";
-        flight_number = "AF266";
-        baggage_policy = "2 x 23kg inclus";
-    } else if (lowerText.includes("egyptair") || lowerText.includes("egypt air") || lowerText.includes("ms ")) {
-        airline = "EgyptAir";
-        flight_number = "MS799";
-        baggage_policy = "2 x 23kg inclus";
-    }
-
-    // 2. Try regex search for flight number
-    const flightRegex = /\b(tk|sv|at|af|ms|ek|qr|xy|lh)\s?(\d{2,4})\b/gi;
-    const flightMatches = lowerText.match(flightRegex);
-    if (flightMatches && flightMatches.length > 0) {
-        flight_number = flightMatches[0].toUpperCase().replace(/\s+/g, '');
-    } else {
-        const fallbackRegex = /(tk|sv|at|af|ms|ek|qr|xy|lh)\s?(\d{2,4})/i;
-        const fallbackMatch = lowerText.match(fallbackRegex);
-        if (fallbackMatch) {
-            flight_number = fallbackMatch[0].toUpperCase().replace(/\s+/g, '');
-        }
-    }
-
-    // 3. Try regex search for airport codes
-    const airportRegex = /\b(CDG|ORY|JED|MED|IST|CMN|CAI|DXB|DOH|LHR)\b/gi;
-    const airportMatches = lowerText.match(airportRegex);
-    if (airportMatches && airportMatches.length >= 2) {
-        const uniqueAirports = Array.from(new Set(airportMatches.map(a => a.toUpperCase())));
-        if (uniqueAirports.length >= 2) {
-            departure_airport = uniqueAirports[0];
-            arrival_airport = uniqueAirports[1];
-        }
-    }
-
-    // 4. Try regex search for baggage weight
-    const baggageRegex = /(\d{1,2})\s?(kg|pc|bags|bagages)/i;
-    const baggageMatch = lowerText.match(baggageRegex);
-    if (baggageMatch) {
-        baggage_policy = baggageMatch[0].toLowerCase() + " inclus";
-    } else if (lowerText.includes("2pc") || lowerText.includes("2 pc")) {
-        baggage_policy = "2 x 23kg inclus";
-    } else if (lowerText.includes("1pc") || lowerText.includes("1 pc")) {
-        baggage_policy = "1 x 23kg inclus";
-    }
-
-    // 5. Try regex search for dates
-    const dateRegex = /(\d{2}[\/\-]\d{2}[\/\-]\d{4})|(\d{4}-\d{2}-\d{2})/g;
-    const dateMatches = lowerText.match(dateRegex);
-    if (dateMatches && dateMatches.length > 0) {
-        const cleanDate = (dateStr: string) => {
-            if (dateStr.includes("/")) {
-                const parts = dateStr.split("/");
-                return `${parts[2]}-${parts[1]}-${parts[0]}`;
-            }
-            return dateStr;
-        };
-        const depDate = cleanDate(dateMatches[0]);
-        departure_time = `${depDate}T11:15:00`;
-        if (dateMatches.length >= 2) {
-            const arrDate = cleanDate(dateMatches[1]);
-            arrival_time = `${arrDate}T19:30:00`;
-        } else {
-            arrival_time = `${depDate}T19:30:00`;
-        }
-    }
-
-    return {
-        success: true,
-        data: {
-            flight_number,
-            airline,
-            departure_airport,
-            arrival_airport,
-            departure_time,
-            arrival_time,
-            baggage_policy,
-            segments: [{
-                flight_number,
-                airline,
-                departure_airport,
-                arrival_airport,
-                departure_time,
-                arrival_time
-            }]
-        }
-    };
 }
 
 export async function saveIndividualFlightInfo(pilgrimId: string, flightInfo: any) {
@@ -2962,79 +2813,55 @@ export async function extractFlightTicketFromText(text: string) {
     const openrouterKey = process.env.OPENROUTER_API_KEY;
 
     if (openrouterKey) {
-        console.log("Using OpenRouter API with google/gemini-2.5-flash for text extraction...");
         try {
-            const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${openrouterKey}`,
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": BRAND_SITE_URL,
-                    "X-Title": BRAND_NAME
-                },
-                body: JSON.stringify({
-                    model: "google/gemini-2.5-flash",
-                    messages: [
-                        {
-                            role: "user",
-                            content: `Voici le texte brut d'un billet d'avion ou plan de vol : \n\n${text}\n\nExtrais TOUS les segments de vol présents. Donne uniquement l'objet JSON brut (sans bloc de code markdown, pas de \`\`\`json) avec les clés exactes : segments (un tableau d'objets, chaque objet ayant les clés exactes: flight_number, airline, departure_airport [IATA 3 lettres], arrival_airport [IATA 3 lettres], departure_time [format ISO YYYY-MM-DDTHH:MM:SS], arrival_time [format ISO YYYY-MM-DDTHH:MM:SS]), baggage_policy (politique de bagage globale extraite, ex: '2 x 23kg'), et pnr (le code de réservation ou dossier PNR s'il existe dans le texte, ex: 'ABC12D').`
-                        }
-                    ]
-                })
+            const aiResult = await callOpenRouterChat({
+                apiKey: openrouterKey,
+                messages: [
+                    {
+                        role: 'user',
+                        content: `Voici le texte brut d'un billet d'avion ou plan de vol : \n\n${text}\n\nExtrais TOUS les segments de vol présents. Donne uniquement l'objet JSON brut (sans bloc de code markdown, pas de \`\`\`json) avec les clés exactes : segments (un tableau d'objets, chaque objet ayant les clés exactes: flight_number, airline, departure_airport [IATA 3 lettres], arrival_airport [IATA 3 lettres], departure_time [format ISO YYYY-MM-DDTHH:MM:SS], arrival_time [format ISO YYYY-MM-DDTHH:MM:SS]), baggage_policy (politique de bagage globale extraite, ex: '2 x 23kg'), et pnr (le code de réservation ou dossier PNR s'il existe dans le texte, ex: 'ABC12D').`,
+                    },
+                ],
             });
 
-            if (!response.ok) {
-                const errText = await response.text();
-                console.error("OpenRouter API Error details:", errText);
-                throw new Error("Erreur de l'API OpenRouter");
+            if (!aiResult.ok || !aiResult.content) {
+                return { error: `Erreur API OpenRouter : ${aiResult.error || "Problème d'allocation ou crédit"}` };
             }
 
-            const jsonRes = await response.json();
-
-            // Check for OpenRouter error payload
-            if (jsonRes.error) {
-                console.error("OpenRouter API returned error payload:", jsonRes.error);
-                return { error: `Erreur API OpenRouter : ${jsonRes.error.message || "Problème d'allocation ou crédit"}` };
+            const parsedData = safeParseJSON(aiResult.content);
+            let flightSegments = [];
+            if (parsedData.segments && Array.isArray(parsedData.segments)) {
+                flightSegments = parsedData.segments;
+            } else if (parsedData.flight_number || parsedData.airline) {
+                flightSegments = [parsedData];
             }
 
-            const textResponse = jsonRes.choices?.[0]?.message?.content;
-            if (textResponse) {
-                const parsedData = safeParseJSON(textResponse);
-                
-                let flightSegments = [];
-                if (parsedData.segments && Array.isArray(parsedData.segments)) {
-                    flightSegments = parsedData.segments;
-                } else if (parsedData.flight_number || parsedData.airline) {
-                    flightSegments = [parsedData];
-                }
-                
-                const firstSeg = flightSegments[0] || {};
+            const firstSeg = flightSegments[0] || {};
 
-                return {
-                    success: true,
-                    data: {
-                        flight_number: firstSeg.flight_number || parsedData.flight_number || "",
-                        airline: firstSeg.airline || parsedData.airline || "",
-                        departure_airport: firstSeg.departure_airport || parsedData.departure_airport || "",
-                        arrival_airport: firstSeg.arrival_airport || parsedData.arrival_airport || "",
-                        departure_time: firstSeg.departure_time || parsedData.departure_time || "",
-                        arrival_time: firstSeg.arrival_time || parsedData.arrival_time || "",
-                        baggage_policy: parsedData.baggage_policy || "",
-                        pnr: parsedData.pnr || "",
-                        segments: flightSegments.map((s: any) => ({
-                            flight_number: s.flight_number || "",
-                            airline: s.airline || "",
-                            departure_airport: s.departure_airport || "",
-                            arrival_airport: s.arrival_airport || "",
-                            departure_time: s.departure_time || "",
-                            arrival_time: s.arrival_time || ""
-                        }))
-                    }
-                };
-            }
+            return {
+                success: true,
+                data: {
+                    flight_number: firstSeg.flight_number || parsedData.flight_number || '',
+                    airline: firstSeg.airline || parsedData.airline || '',
+                    departure_airport: firstSeg.departure_airport || parsedData.departure_airport || '',
+                    arrival_airport: firstSeg.arrival_airport || parsedData.arrival_airport || '',
+                    departure_time: firstSeg.departure_time || parsedData.departure_time || '',
+                    arrival_time: firstSeg.arrival_time || parsedData.arrival_time || '',
+                    baggage_policy: parsedData.baggage_policy || '',
+                    pnr: parsedData.pnr || '',
+                    segments: flightSegments.map((s: any) => ({
+                        flight_number: s.flight_number || '',
+                        airline: s.airline || '',
+                        departure_airport: s.departure_airport || '',
+                        arrival_airport: s.arrival_airport || '',
+                        departure_time: s.departure_time || '',
+                        arrival_time: s.arrival_time || '',
+                    })),
+                },
+            };
         } catch (e: any) {
-            console.error("Failed to parse ticket text using OpenRouter API", e);
-            return { error: `Impossible d'analyser le texte avec l'IA : ${e.message || "Erreur de format"}` };
+            console.error('Failed to parse ticket text using OpenRouter API:', e?.message || 'parse error');
+            return { error: `Impossible d'analyser le texte avec l'IA : ${e.message || 'Erreur de format'}` };
         }
     }
     return { error: "Clé d'API OpenRouter manquante." };
