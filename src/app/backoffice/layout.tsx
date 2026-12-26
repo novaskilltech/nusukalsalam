@@ -6,6 +6,29 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { logoutAdmin } from '@/lib/actions/auth';
 
+const NAV_ITEMS = [
+    { icon: LayoutDashboard, label: 'Dashboard', href: '/backoffice' },
+    { icon: Sparkles, label: 'Flyers 3D', href: '/backoffice/flyers' },
+    { icon: Compass, label: 'Demandes Hajj', href: '/backoffice/hajj' },
+    { icon: Users, label: 'Conciergerie', href: '/backoffice/concierge' },
+    { icon: Users, label: 'Groupes', href: '/backoffice/groups' },
+    { icon: Plane, label: 'Vols', href: '/backoffice/logistics/flights' },
+    { icon: Hotel, label: 'Hôtels', href: '/backoffice/logistics/hotels' },
+    { icon: Route, label: 'Transferts', href: '/backoffice/logistics/transfers' },
+    { icon: Star, label: 'Avis Pèlerins', href: '/backoffice/feedbacks' },
+    { icon: Bell, label: 'Notifications', href: '/backoffice/notifications' },
+    { icon: Database, label: 'Import / Export', href: '/backoffice/import' },
+    { icon: Settings, label: 'Paramètres', href: '/backoffice/settings' },
+] as const;
+
+function isNavItemActive(pathname: string | null, href: string): boolean {
+    if (!pathname) return false;
+    if (href === '/backoffice') {
+        return pathname === '/backoffice';
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export default function BackofficeLayout({
     children,
 }: {
@@ -18,11 +41,16 @@ export default function BackofficeLayout({
         return <>{children}</>;
     }
 
+    const getNavLinkClass = (active: boolean) =>
+        active
+            ? 'flex items-center gap-3.5 px-4 py-2.5 rounded-full border border-[#d7b56d] bg-[#d7b56d] text-[#0d1321] shadow-[0_0_20px_rgba(215,181,109,0.35)] transition-all group'
+            : 'flex items-center gap-3.5 px-4 py-2.5 rounded-full border border-white/15 bg-white/[0.03] text-dim hover:border-[#d7b56d]/60 hover:bg-[#d7b56d]/10 hover:text-[#d7b56d] transition-all group';
+
     return (
         <div className="flex min-h-screen bg-main transition-colors duration-300">
             {/* Sidebar Desktop */}
-            <aside className="w-64 border-r border-emerald-500/10 dark:border-white/5 bg-emerald-500/[0.02] dark:bg-[#050a08] p-6 hidden lg:block backdrop-blur-3xl shrink-0">
-                <div className="mb-12 flex flex-col gap-2">
+            <aside className="w-64 border-r border-emerald-500/10 dark:border-white/5 bg-emerald-500/[0.02] dark:bg-[#050a08] p-5 hidden lg:block backdrop-blur-3xl shrink-0">
+                <div className="mb-8 flex flex-col gap-2 px-1">
                     <div className="flex items-center gap-2">
                         <Image src="/logo.png" alt="Nusuk Alsalam Logo" width={28} height={28} className="rounded-lg object-contain" />
                         <span className="text-lg font-black tracking-tighter text-main uppercase">
@@ -32,47 +60,37 @@ export default function BackofficeLayout({
                     <span className="text-[10px] text-dim tracking-widest uppercase font-black opacity-40">Back-Office</span>
                 </div>
 
-                <nav className="space-y-2">
-                    {[
-                        { icon: LayoutDashboard, label: 'Dashboard', href: '/backoffice' },
-                        { icon: Sparkles, label: 'Flyers 3D', href: '/backoffice/flyers' },
-                        { icon: Compass, label: 'Demandes Hajj', href: '/backoffice/hajj' },
-                        { icon: Users, label: 'Conciergerie', href: '/backoffice/concierge' },
-                        { icon: Users, label: 'Groupes', href: '/backoffice/groups' },
-                        { icon: Plane, label: 'Vols', href: '/backoffice/logistics/flights' },
-                        { icon: Hotel, label: 'Hôtels', href: '/backoffice/logistics/hotels' },
-                        { icon: Route, label: 'Transferts', href: '/backoffice/logistics/transfers' },
-                        { icon: Star, label: 'Avis Pèlerins', href: '/backoffice/feedbacks' },
-                        { icon: Bell, label: 'Notifications', href: '/backoffice/notifications' },
-                        { icon: Database, label: 'Import / Export', href: '/backoffice/import' },
-                        { icon: Settings, label: 'Paramètres', href: '/backoffice/settings' },
-                    ].map((item) => (
-
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className="flex items-center gap-4 px-4 py-3.5 rounded-2xl hover:bg-emerald-500/10 dark:hover:bg-white/5 transition-all text-dim hover:text-emerald-600 dark:hover:text-emerald-400 group"
-                        >
-                            <item.icon className="w-5 h-5 transition-transform group-hover:scale-110" />
-                            <span className="text-sm font-black uppercase tracking-tight">{item.label}</span>
-                        </Link>
-                    ))}
+                <nav className="space-y-2.5" aria-label="Navigation Backoffice">
+                    {NAV_ITEMS.map((item) => {
+                        const active = isNavItemActive(pathname, item.href);
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                aria-current={active ? 'page' : undefined}
+                                className={getNavLinkClass(active)}
+                            >
+                                <item.icon className={`w-4 h-4 shrink-0 transition-transform ${active ? 'scale-110 text-[#0d1321]' : 'group-hover:scale-110'}`} />
+                                <span className="text-xs font-black uppercase tracking-wider truncate">{item.label}</span>
+                            </Link>
+                        );
+                    })}
                 </nav>
             </aside>
 
             {/* Sidebar Mobile Drawer */}
             {mobileMenuOpen && (
                 <div className="fixed inset-0 z-50 flex lg:hidden bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-                    <aside className="w-64 h-full bg-[#050a08] border-r border-white/5 p-6 flex flex-col justify-between animate-in slide-in-from-left duration-300">
+                    <aside className="w-64 h-full bg-[#050a08] border-r border-white/5 p-5 flex flex-col justify-between animate-in slide-in-from-left duration-300 overflow-y-auto">
                         <div>
-                            <div className="mb-12 flex justify-between items-center">
+                            <div className="mb-8 flex justify-between items-center px-1">
                                 <div className="flex items-center gap-2">
                                     <Image src="/logo.png" alt="Nusuk Alsalam Logo" width={28} height={28} className="rounded-lg object-contain" />
                                     <span className="text-lg font-black tracking-tighter text-main uppercase">
                                         Nusuk <span className="text-amber-500">Alsalam</span>
                                     </span>
                                 </div>
-                                <button 
+                                <button
                                     onClick={() => setMobileMenuOpen(false)}
                                     className="p-2 bg-white/5 hover:bg-white/10 rounded-xl transition-all border border-white/5 text-dim hover:text-main"
                                 >
@@ -80,43 +98,34 @@ export default function BackofficeLayout({
                                 </button>
                             </div>
 
-                            <nav className="space-y-2">
-                                {[
-                                    { icon: LayoutDashboard, label: 'Dashboard', href: '/backoffice' },
-                                    { icon: Sparkles, label: 'Flyers 3D', href: '/backoffice/flyers' },
-                                    { icon: Compass, label: 'Demandes Hajj', href: '/backoffice/hajj' },
-                                    { icon: Users, label: 'Conciergerie', href: '/backoffice/concierge' },
-                                    { icon: Users, label: 'Groupes', href: '/backoffice/groups' },
-                                    { icon: Plane, label: 'Vols', href: '/backoffice/logistics/flights' },
-                                    { icon: Hotel, label: 'Hôtels', href: '/backoffice/logistics/hotels' },
-                                    { icon: Route, label: 'Transferts', href: '/backoffice/logistics/transfers' },
-                                    { icon: Star, label: 'Avis Pèlerins', href: '/backoffice/feedbacks' },
-                                    { icon: Bell, label: 'Notifications', href: '/backoffice/notifications' },
-                                    { icon: Database, label: 'Import / Export', href: '/backoffice/import' },
-                                    { icon: Settings, label: 'Paramètres', href: '/backoffice/settings' },
-                                ].map((item) => (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        onClick={() => setMobileMenuOpen(false)}
-                                        className="flex items-center gap-4 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-dim hover:text-emerald-400 group"
-                                    >
-                                        <item.icon className="w-5 h-5 transition-transform group-hover:scale-110" />
-                                        <span className="text-sm font-black uppercase tracking-tight">{item.label}</span>
-                                    </Link>
-                                ))}
+                            <nav className="space-y-2.5" aria-label="Navigation Backoffice Mobile">
+                                {NAV_ITEMS.map((item) => {
+                                    const active = isNavItemActive(pathname, item.href);
+                                    return (
+                                        <Link
+                                            key={item.href}
+                                            href={item.href}
+                                            aria-current={active ? 'page' : undefined}
+                                            onClick={() => setMobileMenuOpen(false)}
+                                            className={getNavLinkClass(active)}
+                                        >
+                                            <item.icon className={`w-4 h-4 shrink-0 transition-transform ${active ? 'scale-110 text-[#0d1321]' : 'group-hover:scale-110'}`} />
+                                            <span className="text-xs font-black uppercase tracking-wider truncate">{item.label}</span>
+                                        </Link>
+                                    );
+                                })}
                             </nav>
                         </div>
-                        
+
                         <div className="pt-6 border-t border-white/5">
-                            <button 
+                            <button
                                 onClick={() => {
                                     logoutAdmin();
                                     setMobileMenuOpen(false);
                                 }}
-                                className="w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl hover:bg-red-500/10 text-red-500 transition-all font-bold text-xs uppercase tracking-widest"
+                                className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-full border border-red-500/30 hover:bg-red-500/15 text-red-500 transition-all font-bold text-xs uppercase tracking-widest"
                             >
-                                <LogOut className="w-5 h-5" />
+                                <LogOut className="w-4 h-4" />
                                 Déconnexion
                             </button>
                         </div>
@@ -129,7 +138,7 @@ export default function BackofficeLayout({
             <main className="flex-1 overflow-x-hidden">
                 <header className="h-20 border-b border-emerald-500/10 dark:border-white/5 glass px-8 flex items-center justify-between sticky top-0 z-40 shadow-sm">
                     <div className="flex items-center">
-                        <button 
+                        <button
                             onClick={() => setMobileMenuOpen(true)}
                             className="p-2.5 mr-4 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-xl lg:hidden"
                         >
@@ -140,7 +149,7 @@ export default function BackofficeLayout({
                         </div>
                     </div>
                     <div className="flex items-center gap-6">
-                        <button 
+                        <button
                             onClick={() => logoutAdmin()}
                             className="p-3 hover:bg-red-500/5 dark:hover:bg-red-500/10 rounded-2xl transition-all border border-transparent hover:border-red-500/10 group"
                             title="Déconnexion"
